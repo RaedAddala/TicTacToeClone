@@ -15,4 +15,5 @@ extern const float CELL_HEIGHT;
 // Defined in Render.c
 extern SDL_Window* Window;
 extern SDL_Renderer* Renderer;
-void Render(void);
+extern SDL_Texture* Canvas;
+void Render(int hoverCell);

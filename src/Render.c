@@ -4,13 +4,14 @@
 
 SDL_Window* Window = NULL;
 SDL_Renderer* Renderer = NULL;
+SDL_Texture* Canvas = NULL;
 
 const int WINDOW_WIDTH = W_WIDTH;
 const int WINDOW_HEIGHT = W_HEIGHT;
 const float CELL_WIDTH = (float)W_WIDTH / N;
 const float CELL_HEIGHT = (float)W_HEIGHT / N;
 
-static void RenderRunningGame(void);
+static void RenderRunningGame(int);
 static void RenderGameOver(const SDL_Color*);
 static void RenderGrid(const SDL_Color*);
 static void RenderBoard(const SDL_Color*, const SDL_Color*);
@@ -19,27 +20,39 @@ static void RenderX(const SDL_Color*, Uint8 , Uint8);
 
 const SDL_Color PLAYER_X_Color = { .r = 255,.g = 10,.b = 10 };
 const SDL_Color PLAYER_O_Color = { .r = 10,.g = 10,.b = 255 };
+const SDL_Color GHOST_X_Color = { .r = 95,.g = 4,.b = 4 };
+const SDL_Color GHOST_O_Color = { .r = 4,.g = 4,.b = 95 };
 const SDL_Color TIE_Color = { .r = 78,.g = 70,.b = 75 }; // I used paint to get the rgb of a grey color
 const SDL_Color GRID_LINES_Color = { .r = 255,.g = 255,.b = 255 };
 
 
-void Render(void)
+void Render(int hoverCell)
 {
 	SDL_SetRenderDrawColor(Renderer, 0, 0, 0, 255);
 	SDL_RenderClear(Renderer);
+	SDL_SetRenderTarget(Renderer, Canvas);
+	SDL_RenderClear(Renderer);
 	switch (Game.state)
 	{
-		case ONGAME:	 RenderRunningGame();			  break;
+		case ONGAME:	 RenderRunningGame(hoverCell);	  break;
 		case PLAYER_O_W: RenderGameOver(&PLAYER_O_Color); break;
 		case PLAYER_X_W: RenderGameOver(&PLAYER_X_Color); break;
 		case TIE:		 RenderGameOver(&TIE_Color);	  break;
 	}
+	SDL_SetRenderTarget(Renderer, NULL);
+	SDL_RenderCopy(Renderer, Canvas, NULL, NULL);
 	SDL_RenderPresent(Renderer);
 }
 
-void RenderRunningGame(void)
+void RenderRunningGame(int hoverCell)
 {
 	RenderGrid(&GRID_LINES_Color);
+	if (hoverCell >= 0 && Game.board[hoverCell] == EMPTY)
+	{
+		const Uint8 r = (Uint8)(hoverCell / N), c = (Uint8)(hoverCell % N);
+		if (Game.player == PLAYER_O) RenderO(&GHOST_O_Color, r, c);
+		else RenderX(&GHOST_X_Color, r, c);
+	}
 	RenderBoard(&PLAYER_O_Color, &PLAYER_X_Color);
 }
 void RenderGameOver(const SDL_Color* color)

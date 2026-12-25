@@ -8,9 +8,14 @@ differences between operating systems: the same source builds on Linux and on Wi
 
 ## How to play
 
-- X starts. Click an empty cell to play; the players take turns.
+- X starts. Click an empty cell with the left mouse button to play; the players take turns.
+- A faint mark under the pointer shows where the next move lands, and the window title says whose turn it is.
+- To cancel a click, move off the cell before you release the button.
 - When the game is over the whole board takes the winner's colour: red for X, blue for O, grey for a tie.
-- Click anywhere to start a new game.
+- Click anywhere on the board to start a new game. Clicks in the first 0.4 seconds are ignored, so a double-click
+  doesn't skip the result.
+- Press R to restart at any time and Esc to quit.
+- You can resize the window; the board keeps its proportions.
 
 ## Layout
 
