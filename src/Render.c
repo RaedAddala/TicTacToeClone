@@ -1,114 +1,178 @@
-#include <math.h>
 #include "Render.h"
 #include "SDL2_gfxPrimitives.h"
 
-SDL_Window* Window = NULL;
-SDL_Renderer* Renderer = NULL;
-SDL_Texture* Canvas = NULL;
+#define CANVAS_WIDTH 1280
+#define CANVAS_HEIGHT 640
+#define MIN_WINDOW_WIDTH 320
+#define MIN_WINDOW_HEIGHT 160
+#define CELL_SIDE ((CANVAS_WIDTH < CANVAS_HEIGHT ? CANVAS_WIDTH : CANVAS_HEIGHT) / BOARD_SIZE)
+#define MARK_HALF_SIZE (CELL_SIDE / 4)
+#define O_HALF_THICKNESS 7
+#define X_THICKNESS 12
+#define GRID_THICKNESS 3
+#define FRAME_INSET 12
 
-const int WINDOW_WIDTH = W_WIDTH;
-const int WINDOW_HEIGHT = W_HEIGHT;
-const float CELL_WIDTH = (float)W_WIDTH / N;
-const float CELL_HEIGHT = (float)W_HEIGHT / N;
+static const SDL_Color BACKGROUND = {0, 0, 0, 255};
+static const SDL_Color GRID_COLOR = {255, 255, 255, 255};
+static const SDL_Color TIE_COLOR = {78, 70, 75, 255};
+static const SDL_Color BRIGHT[] = {[PLAYER_X] = {255, 10, 10, 255}, [PLAYER_O] = {10, 10, 255, 255}};
+static const SDL_Color DIM[] = {[PLAYER_X] = {95, 4, 4, 255}, [PLAYER_O] = {4, 4, 95, 255}};
 
-static void RenderRunningGame(int);
-static void RenderGameOver(const SDL_Color*);
-static void RenderGrid(const SDL_Color*);
-static void RenderBoard(const SDL_Color*, const SDL_Color*);
-static void RenderO(const SDL_Color*, Uint8 , Uint8);
-static void RenderX(const SDL_Color*, Uint8 , Uint8);
+static SDL_Window* window;
+static SDL_Renderer* renderer;
+static SDL_Texture* canvas;
 
-const SDL_Color PLAYER_X_Color = { .r = 255,.g = 10,.b = 10 };
-const SDL_Color PLAYER_O_Color = { .r = 10,.g = 10,.b = 255 };
-const SDL_Color GHOST_X_Color = { .r = 95,.g = 4,.b = 4 };
-const SDL_Color GHOST_O_Color = { .r = 4,.g = 4,.b = 95 };
-const SDL_Color TIE_Color = { .r = 78,.g = 70,.b = 75 }; // I used paint to get the rgb of a grey color
-const SDL_Color GRID_LINES_Color = { .r = 255,.g = 255,.b = 255 };
-
-
-void Render(int hoverCell)
+bool RenderInit(void)
 {
-	SDL_SetRenderDrawColor(Renderer, 0, 0, 0, 255);
-	SDL_RenderClear(Renderer);
-	SDL_SetRenderTarget(Renderer, Canvas);
-	SDL_RenderClear(Renderer);
-	switch (Game.state)
-	{
-		case ONGAME:	 RenderRunningGame(hoverCell);	  break;
-		case PLAYER_O_W: RenderGameOver(&PLAYER_O_Color); break;
-		case PLAYER_X_W: RenderGameOver(&PLAYER_X_Color); break;
-		case TIE:		 RenderGameOver(&TIE_Color);	  break;
-	}
-	SDL_SetRenderTarget(Renderer, NULL);
-	SDL_RenderCopy(Renderer, Canvas, NULL, NULL);
-	SDL_RenderPresent(Renderer);
+	if (SDL_Init(SDL_INIT_VIDEO)) return false;
+	window = SDL_CreateWindow("TicTacToe", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, CANVAS_WIDTH, CANVAS_HEIGHT,
+	                          SDL_WINDOW_SHOWN | SDL_WINDOW_RESIZABLE);
+	if (!window) return false;
+	SDL_SetWindowMinimumSize(window, MIN_WINDOW_WIDTH, MIN_WINDOW_HEIGHT);
+	SDL_SetHint(SDL_HINT_RENDER_SCALE_QUALITY, "linear");
+	renderer = SDL_CreateRenderer(window, -1, SDL_RENDERER_PRESENTVSYNC);
+	return renderer && SDL_RenderSetLogicalSize(renderer, CANVAS_WIDTH, CANVAS_HEIGHT) == 0;
 }
 
-void RenderRunningGame(int hoverCell)
+void RenderQuit(void)
 {
-	RenderGrid(&GRID_LINES_Color);
-	if (hoverCell >= 0 && Game.board[hoverCell] == EMPTY)
-	{
-		const Uint8 r = (Uint8)(hoverCell / N), c = (Uint8)(hoverCell % N);
-		if (Game.player == PLAYER_O) RenderO(&GHOST_O_Color, r, c);
-		else RenderX(&GHOST_X_Color, r, c);
-	}
-	RenderBoard(&PLAYER_O_Color, &PLAYER_X_Color);
-}
-void RenderGameOver(const SDL_Color* color)
-{
-	RenderGrid(color);
-	RenderBoard(color,color);
+	if (canvas) SDL_DestroyTexture(canvas);
+	if (renderer) SDL_DestroyRenderer(renderer);
+	if (window) SDL_DestroyWindow(window);
+	canvas = NULL;
+	renderer = NULL;
+	window = NULL;
+	SDL_Quit();
 }
 
-void RenderGrid(const SDL_Color* color)
+int RenderCellAt(int x, int y)
 {
-	SDL_SetRenderDrawColor(Renderer, color->r, color->g, color->b, 255);
-	int x,y;
-	for (Uint8 i = 1; i < N; ++i)
+	if (x < 0 || x >= CANVAS_WIDTH || y < 0 || y >= CANVAS_HEIGHT) return -1;
+	return y * BOARD_SIZE / CANVAS_HEIGHT * BOARD_SIZE + x * BOARD_SIZE / CANVAS_WIDTH;
+}
+
+bool RenderHandleEvent(const SDL_Event* event)
+{
+	switch (event->type)
 	{
-		x = (int)(CELL_WIDTH  * i);
-		y = (int)(CELL_HEIGHT * i);
-		SDL_RenderDrawLine(Renderer, x  , 0, x  , WINDOW_HEIGHT);
-		SDL_RenderDrawLine(Renderer, x-1, 0, x-1, WINDOW_HEIGHT);
-		SDL_RenderDrawLine(Renderer, x+1, 0, x+1, WINDOW_HEIGHT);
-
-		SDL_RenderDrawLine(Renderer, 0, y  , WINDOW_WIDTH, y  );
-		SDL_RenderDrawLine(Renderer, 0, y-1, WINDOW_WIDTH, y-1);
-		SDL_RenderDrawLine(Renderer, 0, y+1, WINDOW_WIDTH, y+1);
-
+	case SDL_RENDER_DEVICE_RESET:
+		if (canvas) SDL_DestroyTexture(canvas);
+		canvas = NULL;
+		return true;
+	case SDL_RENDER_TARGETS_RESET: return true;
+	case SDL_WINDOWEVENT:
+		return event->window.event == SDL_WINDOWEVENT_EXPOSED || event->window.event == SDL_WINDOWEVENT_SIZE_CHANGED ||
+		       event->window.event == SDL_WINDOWEVENT_RESTORED;
+	default: return false;
 	}
 }
-void RenderBoard(const SDL_Color* colorO, const SDL_Color* colorX)
+
+void RenderTitle(const Game* game)
 {
-	for (Uint8 i = 0; i < N; ++i)
+	const char* title = "TicTacToe - Tie, click or press R";
+	if (game->state == STATE_WON)
+		title =
+			game->winner == PLAYER_X ? "TicTacToe - X wins, click or press R" : "TicTacToe - O wins, click or press R";
+	else if (game->state == STATE_PLAYING)
+		title = game->turn == PLAYER_X ? "TicTacToe - X to play" : "TicTacToe - O to play";
+	SDL_SetWindowTitle(window, title);
+}
+
+static void SetColor(SDL_Color color)
+{
+	SDL_SetRenderDrawColor(renderer, color.r, color.g, color.b, color.a);
+}
+
+static void DrawGrid(SDL_Color color)
+{
+	SetColor(color);
+	for (int i = 1; i < BOARD_SIZE; i++)
 	{
-		for (Uint8 j = 0; j < N; ++j)
-		{
-			switch (Game.board[i * N + j])
-			{
-			case PLAYER_O: RenderO(colorO,i,j); break;
-			case PLAYER_X: RenderX(colorX,i,j); break;
-			default: ;
-			}
-		}
+		const int x = i * CANVAS_WIDTH / BOARD_SIZE - GRID_THICKNESS / 2;
+		const int y = i * CANVAS_HEIGHT / BOARD_SIZE - GRID_THICKNESS / 2;
+		SDL_RenderFillRect(renderer, &(SDL_Rect){x, 0, GRID_THICKNESS, CANVAS_HEIGHT});
+		SDL_RenderFillRect(renderer, &(SDL_Rect){0, y, CANVAS_WIDTH, GRID_THICKNESS});
 	}
 }
-void RenderO(const SDL_Color* colorO,Uint8 r,Uint8 c)
+
+static void DrawMark(Player mark, int cell, SDL_Color color)
 {
-	const float half_box_side = fminf(CELL_WIDTH, CELL_HEIGHT) * 0.25f;
-	const Sint16 centerX = (Sint16)(CELL_WIDTH * (c + 0.5f));
-	const Sint16 centerY = (Sint16)(CELL_HEIGHT * (r + 0.5f));
-	filledCircleRGBA(Renderer,centerX,centerY,(Sint16)(half_box_side + 7), colorO->r,colorO->g,colorO->b,255);
-	filledCircleRGBA(Renderer,centerX,centerY,(Sint16)(half_box_side - 7), 0, 0, 0, 255);
+	const int x = (2 * (cell % BOARD_SIZE) + 1) * CANVAS_WIDTH / (2 * BOARD_SIZE);
+	const int y = (2 * (cell / BOARD_SIZE) + 1) * CANVAS_HEIGHT / (2 * BOARD_SIZE);
+	const Sint16 left = (Sint16)(x - MARK_HALF_SIZE), right = (Sint16)(x + MARK_HALF_SIZE);
+	const Sint16 top = (Sint16)(y - MARK_HALF_SIZE), bottom = (Sint16)(y + MARK_HALF_SIZE);
+	if (mark == PLAYER_O)
+	{
+		filledCircleRGBA(renderer, (Sint16)x, (Sint16)y, MARK_HALF_SIZE + O_HALF_THICKNESS, color.r, color.g, color.b,
+		                 color.a);
+		filledCircleRGBA(renderer, (Sint16)x, (Sint16)y, MARK_HALF_SIZE - O_HALF_THICKNESS, BACKGROUND.r, BACKGROUND.g,
+		                 BACKGROUND.b, BACKGROUND.a);
+	}
+	else
+	{
+		thickLineRGBA(renderer, left, top, right, bottom, X_THICKNESS, color.r, color.g, color.b, color.a);
+		thickLineRGBA(renderer, right, top, left, bottom, X_THICKNESS, color.r, color.g, color.b, color.a);
+	}
 }
-void RenderX(const SDL_Color* colorX, Uint8 r, Uint8 c)
+
+// Marks the cursor on a cell that is already taken, where no ghost mark can show it.
+static void DrawFrame(int cell, SDL_Color color)
 {
-	const float half_box_side = fminf(CELL_WIDTH, CELL_HEIGHT) * 0.25f;
-	const float centerX = CELL_WIDTH *(c + 0.5f);
-	const float centerY = CELL_HEIGHT *(r + 0.5f);
-	const Sint16 left = (Sint16)(centerX - half_box_side), right = (Sint16)(centerX + half_box_side);
-	const Sint16 top = (Sint16)(centerY - half_box_side), bottom = (Sint16)(centerY + half_box_side);
-	thickLineRGBA(Renderer, left, top, right, bottom, 12, colorX->r,colorX->g,colorX->b, 255);
-	thickLineRGBA(Renderer, right, top, left, bottom, 12, colorX->r, colorX->g, colorX->b, 255);
+	const int col = cell % BOARD_SIZE, row = cell / BOARD_SIZE;
+	const int left = col * CANVAS_WIDTH / BOARD_SIZE, right = (col + 1) * CANVAS_WIDTH / BOARD_SIZE;
+	const int top = row * CANVAS_HEIGHT / BOARD_SIZE, bottom = (row + 1) * CANVAS_HEIGHT / BOARD_SIZE;
+	SetColor(color);
+	for (int i = FRAME_INSET; i < FRAME_INSET + GRID_THICKNESS; i++)
+		SDL_RenderDrawRect(renderer, &(SDL_Rect){left + i, top + i, right - left - 2 * i, bottom - top - 2 * i});
+}
+
+static SDL_Color GridColor(const Game* game)
+{
+	switch (game->state)
+	{
+	case STATE_WON: return BRIGHT[game->winner];
+	case STATE_TIE: return TIE_COLOR;
+	case STATE_PLAYING: break;
+	}
+	return GRID_COLOR;
+}
+
+static SDL_Color MarkColor(const Game* game, int cell)
+{
+	switch (game->state)
+	{
+	case STATE_WON: return (game->win_cells >> cell & 1u) ? BRIGHT[game->winner] : DIM[game->winner];
+	case STATE_TIE: return TIE_COLOR;
+	case STATE_PLAYING: break;
+	}
+	return BRIGHT[game->board[cell]];
+}
+
+bool Render(const Game* game, int cursor)
+{
+	if (!canvas)
+		canvas = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_RGBA8888, SDL_TEXTUREACCESS_TARGET, CANVAS_WIDTH,
+		                           CANVAS_HEIGHT);
+	if (!canvas) return false;
+
+	SDL_SetRenderTarget(renderer, canvas);
+	SetColor(BACKGROUND);
+	SDL_RenderClear(renderer);
+	DrawGrid(GridColor(game));
+	if (game->state == STATE_PLAYING && cursor >= 0)
+	{
+		if (game->board[cursor] == PLAYER_NONE)
+			DrawMark(game->turn, cursor, DIM[game->turn]);
+		else
+			DrawFrame(cursor, DIM[game->turn]);
+	}
+	for (int cell = 0; cell < CELL_COUNT; cell++)
+		if (game->board[cell] != PLAYER_NONE) DrawMark(game->board[cell], cell, MarkColor(game, cell));
+
+	SDL_SetRenderTarget(renderer, NULL);
+	SetColor(BACKGROUND);
+	SDL_RenderClear(renderer);
+	SDL_RenderCopy(renderer, canvas, NULL, NULL);
+	SDL_RenderPresent(renderer);
+	return true;
 }

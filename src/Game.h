@@ -1,26 +1,32 @@
 #pragma once
-#include <SDL.h>
+#include <stdbool.h>
 
-#define N 3
+#define BOARD_SIZE 3
+#define CELL_COUNT (BOARD_SIZE * BOARD_SIZE)
 
-// game_t states 
-#define ONGAME 0
-#define PLAYER_O_W 1
-#define PLAYER_X_W 2
-#define TIE 3
-// Player and board states :
-#define EMPTY 0
-#define PLAYER_O 1
-#define PLAYER_X 2
-
-typedef struct game_t
+typedef enum
 {
-	Uint8 board[N * N];
-	Uint8 player;
-	Uint8 state;
-} game_t;
+	PLAYER_NONE,
+	PLAYER_X,
+	PLAYER_O
+} Player;
 
-// Defined in Game.c
-extern game_t Game;
-void InitGame(void);
-void ClickOnCell(int row, int col);
+typedef enum
+{
+	STATE_PLAYING,
+	STATE_WON,
+	STATE_TIE
+} GameState;
+
+typedef struct
+{
+	Player board[CELL_COUNT];
+	Player turn;
+	Player winner;
+	GameState state;
+	int moves;
+	unsigned win_cells; // bit i: cell i is on a winning line
+} Game;
+
+void GameInit(Game* game, Player first);
+bool GamePlay(Game* game, int cell);

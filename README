@@ -8,12 +8,16 @@ differences between operating systems: the same source builds on Linux and on Wi
 
 ## How to play
 
-- X starts. Click an empty cell with the left mouse button to play; the players take turns.
+- X starts the first game. After a finished game the other player starts.
+- Click an empty cell with the left mouse button to play; the players take turns.
 - A faint mark under the pointer shows where the next move lands, and the window title says whose turn it is.
 - To cancel a click, move off the cell before you release the button.
-- When the game is over the whole board takes the winner's colour: red for X, blue for O, grey for a tie.
-- Click anywhere on the board to start a new game. Clicks in the first 0.4 seconds are ignored, so a double-click
-  doesn't skip the result.
+- You can also play with the keyboard: the arrow keys move the faint mark, Enter or Space plays there.
+  On a cell that is already taken, a thin frame shows where you are.
+- When the game is over the board takes the winner's colour, red for X or blue for O, and the winning
+  line stays bright. A tie turns the board grey.
+- Click anywhere on the board, or press Enter or Space, to start a new game. Both are ignored for the
+  first 0.4 seconds, so a double-click doesn't skip the result.
 - Press R to restart at any time and Esc to quit.
 - You can resize the window; the board keeps its proportions.
 
@@ -22,8 +26,9 @@ differences between operating systems: the same source builds on Linux and on Wi
 ```
 CMakeLists.txt     build script: downloads SDL2 and SDL2_gfx, builds the game
 CMakePresets.json  ready-made build settings (`default` and `mingw`)
-src/Main.c         SDL start-up and the event loop
-src/Game.c/.h      board state and rules
+src/Main.c         start-up, the event loop and shutdown
+src/Game.c/.h      board state and rules (no SDL)
+src/Input.c/.h     mouse and keyboard: moves, restart, cursor
 src/Render.c/.h    window, renderer and drawing
 ```
 

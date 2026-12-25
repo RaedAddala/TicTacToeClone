@@ -1,62 +1,46 @@
 #include "Game.h"
 
-game_t Game;
+#define LINE_COUNT 8
 
-static SDL_bool EmptyCellsCheck(void);
-static SDL_bool PlayerWonConditionCheck(Uint8);
+_Static_assert(BOARD_SIZE == 3, "LINES lists the lines of a 3x3 board");
+static const int LINES[LINE_COUNT][BOARD_SIZE] = {
+	{0, 1, 2}, {3, 4, 5}, {6, 7, 8}, {0, 3, 6}, {1, 4, 7}, {2, 5, 8}, {0, 4, 8}, {2, 4, 6},
+};
 
-void ClickOnCell(int row, int col)
+static unsigned WinningCells(const Player* board, Player player)
 {
-	if (row < 0 || row >= N || col < 0 || col >= N) return; // click outside the board
-	if (Game.state == ONGAME)
+	unsigned cells = 0;
+	for (int i = 0; i < LINE_COUNT; i++)
 	{
-		if (Game.board[row * N + col] == EMPTY)
-		{
-			Game.board[row * N + col] = Game.player;
-
-			if (Game.player == PLAYER_O) Game.player = PLAYER_X;
-			else Game.player = PLAYER_O;
-			// CHECK GAME OVER STATES CONDITIONS :
-			if (PlayerWonConditionCheck(PLAYER_O) == SDL_TRUE)
-				Game.state = PLAYER_O_W;
-			else if (PlayerWonConditionCheck(PLAYER_X) == SDL_TRUE)
-				Game.state = PLAYER_X_W;
-			else if (EmptyCellsCheck() == SDL_TRUE) Game.state = TIE;
-		}
+		const int* line = LINES[i];
+		if (board[line[0]] == player && board[line[1]] == player && board[line[2]] == player)
+			cells |= 1u << line[0] | 1u << line[1] | 1u << line[2];
 	}
-	else InitGame();
-}
-void InitGame(void)
-{
-	for (register Uint8 i = 0; i < N * N; i++)
-		Game.board[i] = EMPTY;
-	Game.player = PLAYER_X;
-	Game.state = ONGAME;
+	return cells;
 }
 
-static SDL_bool PlayerWonConditionCheck(Uint8 player)
+void GameInit(Game* game, Player first)
 {
+	*game = (Game){.turn = first};
+}
 
-	Uint8 solidCol, solidRow, DiagL, DiagR = DiagL = 0;
+bool GamePlay(Game* game, int cell)
+{
+	if (game->state != STATE_PLAYING) return false;
+	if (cell < 0 || cell >= CELL_COUNT) return false;
+	if (game->board[cell] != PLAYER_NONE) return false;
 
-	for (Uint8 i = 0; i < N; ++i)
+	game->board[cell] = game->turn;
+	game->moves++;
+	game->win_cells = WinningCells(game->board, game->turn);
+	if (game->win_cells)
 	{
-		solidCol = solidRow = 0;
-		for (Uint8 j = 0; j < N; ++j)
-		{
-			if (Game.board[i * N + j] == player) ++solidRow;
-			if (Game.board[j * N + i] == player) ++solidCol;
-		}
-		if (solidRow >= N || solidCol >= N)return SDL_TRUE;
-		if (Game.board[i * N + i] == player) ++DiagL;
-		if (Game.board[i * N + (N - i - 1)] == player) ++DiagR;
+		game->state = STATE_WON;
+		game->winner = game->turn;
 	}
-	if (DiagR >= N || DiagL >= N)return SDL_TRUE;
-	return SDL_FALSE;
-}
-static SDL_bool EmptyCellsCheck(void)
-{
-	for (register Uint8 i = 0; i < N * N; i++)
-		if (Game.board[i] == EMPTY)	return SDL_FALSE;
-	return SDL_TRUE;
+	else if (game->moves == CELL_COUNT)
+		game->state = STATE_TIE;
+	else
+		game->turn = game->turn == PLAYER_X ? PLAYER_O : PLAYER_X;
+	return true;
 }
