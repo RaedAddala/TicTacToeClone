@@ -1,0 +1,177 @@
+# Architecture
+
+The game is one executable. Its sources are in four folders under `src/`, one per kind of work,
+plus `Main.c`. A file is included by its path from `src/`, for example `#include "core/App.h"`.
+
+```text
+src/
+  core/      what is happening: the rules and the state of the program
+  draw/      how to paint: the window, shapes and text
+  ui/        where things are and how the player reaches them
+  screens/   what is painted: the menu and the game
+  Main.c     start-up and the loop
+```
+
+A folder only uses the folders listed before it in this table, so this document can be read
+from top to bottom. `core/` and `draw/` use no other folder.
+
+| Folder | Uses |
+| --- | --- |
+| `core/` | nothing |
+| `draw/` | nothing |
+| `ui/` | `core/` |
+| `screens/` | `core/`, `ui/`, `draw/` |
+| `Main.c` | all four |
+
+Inside each section below, the files are also in dependency order.
+
+## 1. `src/core/`: rules and state
+
+Nothing here draws or reads an event.
+
+### `Game.h`, `Game.c`: the rules
+
+Depends on nothing, not even SDL.
+
+- `Game` holds the nine cells, whose turn it is, the state (playing, won, tie) and the winner.
+- `GameInit` empties the board. `GamePlay` puts the current player's mark on a cell, refuses a
+  move that is not allowed, and then looks for a win or a tie.
+- After a win, `win_lines` says which of the eight `LINES` are complete and `win_cells` which
+  cells are on them. A single move can complete two lines.
+
+### `App.h`, `App.c`: what the program is doing
+
+Uses `Game`.
+
+`App` is the whole state of the program besides the window:
+
+- the screen that is showing (menu or game) and the two options of the menu;
+- the match: the current `Game`, the scores and who started the round;
+- `focus`, the widget under the mouse or chosen with the arrow keys, and `pressed`, the widget
+  the mouse button went down on;
+- the times at which each animation started.
+
+`Widget` names everything that can be clicked: the nine cells, the buttons and the menu rows.
+`AppActivate(app, widget)` is the one place where a choice takes effect, whether it came from
+the mouse or the keyboard: it plays a cell, starts or restarts a round, changes an option,
+changes screen or quits.
+
+Animations are not objects. A start time is stored, and `AppProgress` turns it into a number
+from 0 to 1 when a frame is drawn. `AppTick` advances the hover highlights and reports whether
+anything is still moving.
+
+## 2. `src/draw/`: the window and the paint
+
+Everything that touches the screen goes through this folder. It knows nothing about the game.
+
+### `Window.h`, `Window.c`: the window
+
+Depends on nothing in the project.
+
+`WindowOpen` starts SDL and creates the window and its renderer; `WindowClose` undoes it.
+`WindowSize` gives the size to draw at, `WindowPresent` shows the finished frame, and
+`WindowRenderer` hands the renderer to the two files below.
+
+### `Draw.h`, `Draw.c`: shapes
+
+Uses `Window`.
+
+`DrawCapsule` (a line with round ends), `DrawPlate` (a rectangle with two corners cut off),
+`DrawArc` (a ring or part of one) and `DrawRect`. The first three have smooth edges and can
+glow: each is a few triangles sent to `SDL_RenderGeometry`, with an outer strip that fades to
+transparent. `DrawMix` blends two colours; the screens use it to fade a colour into the
+background.
+
+### `Text.h`, `Text.c`: text
+
+Uses `Window`, and the font that CMake compiles in.
+
+`TextDraw` and `TextWidth`. SDL2_ttf draws a string once, in white, into a texture; the texture
+is kept and tinted each time it is used. `TextInit` loads the font and `TextQuit` frees it.
+
+The font is `assets/Oxanium.ttf`. CMake turns it into `Font.c` in the build directory, one array
+of bytes named `FONT_DATA`, so the game needs no file next to the executable.
+
+## 3. `src/ui/`: positions and input
+
+### `Layout.h`, `Layout.c`: where everything is
+
+Uses `App` for the names of the widgets.
+
+`LayoutCompute` turns the size of the window into one `Layout`: the rectangle of every widget,
+card and label, in window pixels. There are two arrangements, tall (scores above the board) and
+wide (scores beside it); the one that gives the larger board is used. `LayoutHit` answers which
+widget is at a point.
+
+Drawing and input read the same `Layout`, so what is clicked is always what is shown.
+
+### `Input.h`, `Input.c`: mouse and keyboard
+
+Uses `App` and `Layout`.
+
+`InputHandle` takes one SDL event. Mouse motion moves `focus`; a click that is pressed and
+released on the same widget calls `AppActivate`; the arrow keys move `focus` over the board or
+the menu, and Enter, Space, R and Esc call `AppActivate`. It returns true when the screen has to
+be drawn again.
+
+## 4. `src/screens/`: what the screens look like
+
+These files read the state from `App` and the positions from `Layout`, and draw with `draw/`.
+They change nothing.
+
+### `Style.h`: the look
+
+Uses `Game` for the two players.
+
+The colours, the proportions of the marks, and two one-line helpers, `Ease` and `Inflate`.
+Changing the look of the game starts here.
+
+### `Paint.h`, `Paint.c`: the parts both screens share
+
+Uses `Style`, `Draw`, `Text`, `App` and `Layout`.
+
+`PaintPanel` (a bordered plate), `PaintMark` (an X or an O, as a neon tube), `PaintKeycap`
+and `PaintButton`. `PaintLift` and `PaintOutline` say how a widget shows that it is hovered,
+pressed or chosen with the keyboard.
+
+### `MenuScreen.h`, `MenuScreen.c`: the menu
+
+Uses `Paint` and everything `Paint` uses.
+
+`MenuScreenDraw` draws the logo, the title, the start button, the two option rows and Quit.
+
+### `GameScreen.h`, `GameScreen.c`: the game
+
+Uses `Paint` and everything `Paint` uses.
+
+`GameScreenDraw` draws the score cards, the status line, the board with its marks and win
+lines, and the two buttons under it.
+
+### `Render.h`, `Render.c`: one frame
+
+Uses `MenuScreen`, `GameScreen`, `Style`, `Draw` and `Window`.
+
+`Render` draws the background grid, then the screen that `App` says is showing, then the
+scanlines, and presents the frame.
+
+## 5. `src/Main.c`: start-up and the loop
+
+Uses every folder.
+
+`main` opens the window, runs the loop and shows a message box if start-up failed. One turn of
+the loop:
+
+1. `AppTick` advances the animations.
+2. If something changed or an animation is running, `LayoutCompute` and `Render` draw a frame.
+3. The loop waits for the next event: for as long as it takes when nothing moves, or for one
+   frame while an animation runs.
+4. Each waiting event goes to `InputHandle`.
+
+So while nothing moves, nothing is drawn and the program sleeps.
+
+## Build files
+
+- `CMakeLists.txt` downloads SDL2 and SDL2_ttf, generates `Font.c`, and builds every `.c` file
+  under `src/` into one statically linked executable. A new source file is picked up without
+  editing it.
+- `CMakePresets.json` holds the two ready-made configurations, `default` and `mingw`.

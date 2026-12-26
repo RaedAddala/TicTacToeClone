@@ -8,39 +8,56 @@
 
 #include <SDL.h>
 #include <stdlib.h>
-#include "Game.h"
-#include "Input.h"
-#include "Render.h"
+#include "core/App.h"
+#include "draw/Text.h"
+#include "draw/Window.h"
+#include "screens/Render.h"
+#include "ui/Input.h"
+#include "ui/Layout.h"
 
+#define FRAME_MS 16 // paces the animations when the renderer does not wait for the display
+
+// Sleeps until the next event, except while an animation runs: then it draws a frame at a time.
 static bool Run(void)
 {
-	Game game;
-	Input input;
-	bool dirty = true;
-	if (!RenderInit()) return false;
-	InputInit(&input, &game);
-	RenderTitle(&game);
-	for (;;)
+	App app;
+	Layout layout;
+	bool dirty = true, animating = false;
+	if (!WindowOpen("TicTacToe", DESIGN_WIDTH, DESIGN_HEIGHT) || !TextInit()) return false;
+	AppInit(&app, SDL_GetTicks64());
+	while (!app.quit)
 	{
 		SDL_Event event;
-		if (dirty && !Render(&game, input.cursor)) return false;
-		dirty = false;
-		if (!SDL_WaitEvent(&event)) return false;
+		const bool settling = animating; // the frame after the last one shows everything at rest
+		int timeout = -1, width = DESIGN_WIDTH, height = DESIGN_HEIGHT;
+		animating = AppTick(&app, SDL_GetTicks64());
+		if (dirty || animating || settling)
+		{
+			WindowSize(&width, &height);
+			LayoutCompute(&layout, width, height);
+			Render(&app, &layout);
+			dirty = false;
+		}
+		if (animating)
+		{
+			const Uint64 next = app.now + FRAME_MS, now = SDL_GetTicks64();
+			timeout = next > now ? (int)(next - now) : 0;
+		}
+		if (!SDL_WaitEventTimeout(&event, timeout))
+		{
+			if (animating) continue;
+			return false;
+		}
+		app.now = SDL_GetTicks64();
 		do
 		{
-			if (RenderHandleEvent(&event)) dirty = true;
-			switch (InputHandle(&input, &game, &event))
-			{
-			case INPUT_QUIT: return true;
-			case INPUT_GAME_CHANGED:
-				RenderTitle(&game);
+			if (event.type == SDL_RENDER_DEVICE_RESET) TextFlush();
+			if (event.type == SDL_WINDOWEVENT || event.type == SDL_RENDER_TARGETS_RESET ||
+			    event.type == SDL_RENDER_DEVICE_RESET || InputHandle(&app, &layout, &event))
 				dirty = true;
-				break;
-			case INPUT_CURSOR_MOVED: dirty = true; break;
-			case INPUT_NONE: break;
-			}
 		} while (SDL_PollEvent(&event));
 	}
+	return true;
 }
 
 int main(int argc, char** argv)
@@ -54,6 +71,7 @@ int main(int argc, char** argv)
 		SDL_Log("%s", message);
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "TicTacToe", message, NULL);
 	}
-	RenderQuit();
+	TextQuit();
+	WindowClose();
 	return ok ? EXIT_SUCCESS : EXIT_FAILURE;
 }

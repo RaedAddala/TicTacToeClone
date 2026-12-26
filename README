@@ -2,41 +2,45 @@
 
 A two-player Tic-Tac-Toe written in C. It was my first programming project.
 
-The window, the mouse input and the drawing all go through [SDL2](https://www.libsdl.org/), which hides the
+The window, the input and the drawing all go through [SDL2](https://www.libsdl.org/), which hides the
 differences between operating systems: the same source builds on Linux and on Windows.
-[SDL2_gfx](https://github.com/ferzkopp/SDL2_gfx) draws the circles and the thick lines.
+[SDL2_ttf](https://github.com/libsdl-org/SDL_ttf) draws the text with [FreeType](https://freetype.org/).
 
 ## How to play
 
-- X starts the first game. After a finished game the other player starts.
+The game opens on a menu. **Two players** starts a match. The two rows below it are options: each
+click moves to the next choice. **First move** is X, O, or each player in turn; **Animations** is
+on or off.
+
 - Click an empty cell with the left mouse button to play; the players take turns.
-- A faint mark under the pointer shows where the next move lands, and the window title says whose turn it is.
-- To cancel a click, move off the cell before you release the button.
-- You can also play with the keyboard: the arrow keys move the faint mark, Enter or Space plays there.
-  On a cell that is already taken, a thin frame shows where you are.
-- When the game is over the board takes the winner's colour, red for X or blue for O, and the winning
-  line stays bright. A tie turns the board grey.
-- Click anywhere on the board, or press Enter or Space, to start a new game. Both are ignored for the
-  first 0.4 seconds, so a double-click doesn't skip the result.
-- Press R to restart at any time and Esc to quit.
-- You can resize the window; the board keeps its proportions.
+- A faint mark under the pointer shows where the next move lands. The player to move has a glowing
+  score card, and the line above the board says whose turn it is.
+- To cancel a click, move off the cell or the button before you release.
+- When a round is over, a bar crosses the winning line, the other marks fade and the winner's score
+  goes up. A draw fades every mark and counts as a draw.
+- Click the board or **Play again**, or press Enter or Space, to start the next round. A click on the
+  board and the keys are ignored for the first 0.4 seconds, so a double-click doesn't skip the result.
+- You can resize the window. In a wide window the scores move beside the board.
 
-## Layout
+| Key | In the menu | In a game |
+| --- | --- | --- |
+| Arrow keys | Up and Down choose a row, Left and Right change its option | Move the cell cursor |
+| Enter or Space | Start, or change the chosen option | Play on the cursor's cell |
+| R | | Restart the round |
+| Esc | Quit | Back to the menu |
 
-```
-CMakeLists.txt     build script: downloads SDL2 and SDL2_gfx, builds the game
-CMakePresets.json  ready-made build settings (`default` and `mingw`)
-src/Main.c         start-up, the event loop and shutdown
-src/Game.c/.h      board state and rules (no SDL)
-src/Input.c/.h     mouse and keyboard: moves, restart, cursor
-src/Render.c/.h    window, renderer and drawing
-```
+A match's scores are reset when you start a new one from the menu.
+
+## Source
+
+[ARCHITECTURE.md](ARCHITECTURE.md) explains each source file, starting from the ones that depend
+on nothing and ending at `main`.
 
 ## Build
 
-You need [CMake](https://cmake.org/download/) 3.24 or newer, a C11 compiler and Git.
-The first configure downloads SDL2 2.32.10 and clones SDL2_gfx 1.1.0 with Git.
-Both libraries are linked statically, so you don't need to copy SDL DLLs.
+You need [CMake](https://cmake.org/download/) 3.24 or newer and a C11 compiler.
+The first configure downloads SDL2 2.32.10 and SDL2_ttf 2.24.0, which brings its own FreeType.
+All of them are linked statically and the font is inside the executable, so the game is a single file.
 
 ### Platform setup
 
@@ -85,3 +89,9 @@ With the Visual Studio generator, add `--config Debug` to both the build and ins
 
 Run `cmake --build --preset default --target package` to create
 `TicTacToe-1.0-<system>.zip` in the build directory. Use `--preset mingw` with MinGW.
+
+## Credits
+
+The font is [Oxanium](https://github.com/sevmeyer/oxanium), under the SIL Open Font License in
+`assets/OFL.txt`; the licence is installed next to the game. Portions of this software are
+copyright The FreeType Project (<https://freetype.org>). All rights reserved.

@@ -3,6 +3,7 @@
 
 #define BOARD_SIZE 3
 #define CELL_COUNT (BOARD_SIZE * BOARD_SIZE)
+#define LINE_COUNT 8
 
 typedef enum
 {
@@ -26,7 +27,10 @@ typedef struct
 	GameState state;
 	int moves;
 	unsigned win_cells; // bit i: cell i is on a winning line
+	unsigned win_lines; // bit i: LINES[i] is a winning line
 } Game;
+
+extern const int LINES[LINE_COUNT][BOARD_SIZE];
 
 void GameInit(Game* game, Player first);
 bool GamePlay(Game* game, int cell);
