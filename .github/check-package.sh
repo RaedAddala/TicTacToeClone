@@ -2,7 +2,9 @@
 # Usage: .github/check-package.sh <package.zip> <empty folder>
 set -euo pipefail
 
-unzip -q "$1" -d "$2"
+package=$(realpath "$1")
+mkdir -p "$2"
+cmake -E chdir "$2" cmake -E tar xf "$package"
 root=$(echo "$2"/*)
 game=$root/bin/TicTacToe
 system='libc\.so\.6|libm\.so\.6|ld-linux-x86-64\.so\.2'
