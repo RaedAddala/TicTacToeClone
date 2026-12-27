@@ -72,12 +72,12 @@ void LayoutCompute(Layout* layout, int width, int height)
 	widget[WIDGET_QUIT] = Place(frame, 0, 433, 128, 48);
 }
 
-Widget LayoutHit(const Layout* layout, Screen screen, int x, int y)
+Widget LayoutHit(const Layout* layout, Screen screen, float x, float y)
 {
-	const SDL_FPoint point = {(float)x, (float)y};
+	const SDL_FPoint point = {x, y};
 	const int first = screen == SCREEN_GAME ? WIDGET_CELL : WIDGET_PLAY;
 	const int end = screen == SCREEN_GAME ? WIDGET_PLAY : WIDGET_COUNT;
 	for (int i = first; i < end; i++)
-		if (SDL_PointInFRect(&point, &layout->widget[i])) return (Widget)i;
+		if (SDL_PointInRectFloat(&point, &layout->widget[i])) return (Widget)i;
 	return WIDGET_NONE;
 }

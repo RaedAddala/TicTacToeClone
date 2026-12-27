@@ -6,11 +6,11 @@ static bool IsCell(Widget widget)
 }
 
 // The mouse is at (x, y), or outside the window at (-1, -1).
-static bool Point(App* app, const Layout* layout, int x, int y)
+static bool Point(App* app, const Layout* layout, float x, float y)
 {
 	const Widget focus = LayoutHit(layout, app->screen, x, y);
 	const bool same = focus == app->focus && !app->keyboard;
-	app->mouse = (SDL_Point){x, y};
+	app->mouse = (SDL_FPoint){x, y};
 	app->focus = focus;
 	app->keyboard = false;
 	return !same;
@@ -46,14 +46,14 @@ static bool Move(App* app, const Layout* layout, int dx, int dy)
 static bool HandleKey(App* app, const Layout* layout, const SDL_KeyboardEvent* key)
 {
 	const bool game = app->screen == SCREEN_GAME;
-	switch (key->keysym.sym)
+	switch (key->key)
 	{
 	case SDLK_UP: return Move(app, layout, 0, -1);
 	case SDLK_DOWN: return Move(app, layout, 0, 1);
 	case SDLK_LEFT: return Move(app, layout, -1, 0);
 	case SDLK_RIGHT: return Move(app, layout, 1, 0);
 	case SDLK_ESCAPE: return !key->repeat && Activate(app, layout, game ? WIDGET_BACK : WIDGET_QUIT);
-	case SDLK_r: return game && !key->repeat && Activate(app, layout, WIDGET_AGAIN);
+	case SDLK_R: return game && !key->repeat && Activate(app, layout, WIDGET_AGAIN);
 	case SDLK_RETURN:
 	case SDLK_KP_ENTER:
 	case SDLK_SPACE:
@@ -68,16 +68,16 @@ bool InputHandle(App* app, const Layout* layout, const SDL_Event* event)
 {
 	switch (event->type)
 	{
-	case SDL_QUIT: app->quit = true; return false;
-	case SDL_KEYDOWN: return HandleKey(app, layout, &event->key);
-	case SDL_MOUSEMOTION:
+	case SDL_EVENT_QUIT: app->quit = true; return false;
+	case SDL_EVENT_KEY_DOWN: return HandleKey(app, layout, &event->key);
+	case SDL_EVENT_MOUSE_MOTION:
 		return event->motion.which != SDL_TOUCH_MOUSEID && Point(app, layout, event->motion.x, event->motion.y);
-	case SDL_WINDOWEVENT: return event->window.event == SDL_WINDOWEVENT_LEAVE && Point(app, layout, -1, -1);
-	case SDL_MOUSEBUTTONDOWN:
+	case SDL_EVENT_WINDOW_MOUSE_LEAVE: return Point(app, layout, -1, -1);
+	case SDL_EVENT_MOUSE_BUTTON_DOWN:
 		if (event->button.button != SDL_BUTTON_LEFT) return false;
 		app->pressed = LayoutHit(layout, app->screen, event->button.x, event->button.y);
 		return true;
-	case SDL_MOUSEBUTTONUP:
+	case SDL_EVENT_MOUSE_BUTTON_UP:
 	{
 		const Widget target = app->pressed;
 		if (event->button.button != SDL_BUTTON_LEFT) return false;

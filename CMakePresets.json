@@ -1,5 +1,5 @@
 {
-    "version": 3,
+    "version": 6,
     "configurePresets": [
         {
             "name": "default",
@@ -15,8 +15,11 @@
             "name": "mingw",
             "displayName": "Windows with MinGW",
             "inherits": "default",
-            "generator": "MinGW Makefiles",
-            "binaryDir": "${sourceDir}/build-mingw"
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build-mingw",
+            "cacheVariables": {
+                "CMAKE_C_COMPILER": "gcc"
+            }
         },
         {
             "name": "sanitize",
@@ -43,6 +46,36 @@
         {
             "name": "sanitize",
             "configurePreset": "sanitize"
+        }
+    ],
+    "packagePresets": [
+        {
+            "name": "default",
+            "configurePreset": "default",
+            "configurations": ["Release"]
+        },
+        {
+            "name": "mingw",
+            "configurePreset": "mingw",
+            "configurations": ["Release"]
+        }
+    ],
+    "workflowPresets": [
+        {
+            "name": "default",
+            "steps": [
+                { "type": "configure", "name": "default" },
+                { "type": "build", "name": "default" },
+                { "type": "package", "name": "default" }
+            ]
+        },
+        {
+            "name": "mingw",
+            "steps": [
+                { "type": "configure", "name": "mingw" },
+                { "type": "build", "name": "mingw" },
+                { "type": "package", "name": "mingw" }
+            ]
         }
     ]
 }

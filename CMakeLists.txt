@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.25)
+cmake_minimum_required(VERSION 3.28)
 
 project(TicTacToe VERSION 1.0 LANGUAGES C)
 
@@ -9,20 +9,25 @@ option(SANITIZE_UNDEFINED "Stop the game on undefined behaviour in its own code 
 
 # Static dependencies: the game is a single executable.
 set(BUILD_SHARED_LIBS OFF)
-set(SDL_TEST OFF CACHE BOOL "" FORCE)
-set(SDL2TTF_VENDORED ON) # build the FreeType that ships with SDL2_ttf
-set(CMAKE_POLICY_VERSION_MINIMUM 3.5) # that FreeType asks for CMake 3.0, which CMake 4 refuses
+foreach(unused AUDIO CAMERA DIALOG GPU HAPTIC HIDAPI JOYSTICK POWER SENSOR TRAY X11_XTEST)
+    set(SDL_${unused} OFF)
+endforeach()
+set(SDLTTF_VENDORED ON) # build SDL_ttf's own FreeType
+set(SDLTTF_HARFBUZZ OFF)
+set(SDLTTF_PLUTOSVG OFF)
 
 include(FetchContent)
-FetchContent_Declare(SDL2
-    URL https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-2.32.10.tar.gz
-    URL_HASH SHA256=5f5993c530f084535c65a6879e9b26ad441169b3e25d789d83287040a9ca5165
-    SYSTEM OVERRIDE_FIND_PACKAGE) # SDL2_ttf's find_package(SDL2) gets this one
-FetchContent_Declare(SDL2_ttf
-    URL https://github.com/libsdl-org/SDL_ttf/releases/download/release-2.24.0/SDL2_ttf-2.24.0.tar.gz
-    URL_HASH SHA256=0b2bf1e7b6568adbdbc9bb924643f79d9dedafe061fa1ed687d1d9ac4e453bfd
-    SYSTEM)
-FetchContent_MakeAvailable(SDL2 SDL2_ttf)
+FetchContent_Declare(SDL3
+    URL https://github.com/libsdl-org/SDL/releases/download/release-3.4.22/SDL3-3.4.22.tar.gz
+    URL_HASH SHA256=60311d7eb782ba4db8dcf29c01c25e04071973a464a31dd96016dcdbe3ec9427
+    SYSTEM EXCLUDE_FROM_ALL)
+FetchContent_Declare(SDL3_ttf # from git: its archives leave out FreeType
+    GIT_REPOSITORY https://github.com/libsdl-org/SDL_ttf.git
+    GIT_TAG a1ce3670aec736ecbf0936c43f2f0cc53aa61e5b # 3.2.2
+    GIT_SUBMODULES external/freetype
+    GIT_SUBMODULES_RECURSE OFF
+    SYSTEM EXCLUDE_FROM_ALL)
+FetchContent_MakeAvailable(SDL3 SDL3_ttf)
 
 # The font is compiled into the executable as a byte array.
 file(READ assets/Oxanium.ttf font HEX)
@@ -33,7 +38,7 @@ file(CONFIGURE OUTPUT Font.c @ONLY
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS src/*.c)
 add_executable(TicTacToe WIN32 ${sources} ${CMAKE_CURRENT_BINARY_DIR}/Font.c)
 target_include_directories(TicTacToe PRIVATE src)
-target_link_libraries(TicTacToe PRIVATE SDL2::SDL2main SDL2::SDL2-static SDL2_ttf::SDL2_ttf-static)
+target_link_libraries(TicTacToe PRIVATE SDL3::SDL3-static SDL3_ttf::SDL3_ttf-static)
 set_target_properties(TicTacToe PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
     COMPILE_WARNING_AS_ERROR ${WARNINGS_AS_ERRORS})
 if(MSVC)
@@ -46,7 +51,6 @@ if(SANITIZE_UNDEFINED)
     target_compile_options(TicTacToe PRIVATE -fsanitize=undefined -fno-sanitize-recover=all)
     target_link_options(TicTacToe PRIVATE -fsanitize=undefined)
 endif()
-set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT TicTacToe)
 
 install(TARGETS TicTacToe)
 install(FILES LICENSE DESTINATION share/licenses/TicTacToe)

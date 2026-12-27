@@ -1,5 +1,5 @@
 #pragma once
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <stdbool.h>
 #include "core/Game.h"
 
@@ -50,11 +50,11 @@ typedef struct
 	Game game;
 	Game faded; // the round before, while its marks fade out
 	Player starter;
-	int score[3];    // indexed by Player; PLAYER_NONE counts the draws
-	Widget focus;    // under the mouse, or chosen with the arrow keys
-	bool keyboard;   // the arrow keys chose it, so it is outlined
-	Widget pressed;  // where the left button went down
-	SDL_Point mouse; // {-1, -1} outside the window
+	int score[3];     // indexed by Player; PLAYER_NONE counts the draws
+	Widget focus;     // under the mouse, or chosen with the arrow keys
+	bool keyboard;    // the arrow keys chose it, so it is outlined
+	Widget pressed;   // where the left button went down
+	SDL_FPoint mouse; // {-1, -1} outside the window
 	Uint64 now, ticked_at, busy_until;
 	Uint64 screen_at, round_at, over_at, placed_at[CELL_COUNT];
 	float heat[WIDGET_COUNT]; // 0 to 1: how far each highlight has faded in

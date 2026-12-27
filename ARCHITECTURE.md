@@ -86,7 +86,7 @@ background.
 
 Uses `Window`, and the font that CMake compiles in.
 
-`TextDraw` and `TextWidth`. SDL2_ttf draws a string once, in white, into a texture; the texture
+`TextDraw` and `TextWidth`. SDL_ttf draws a string once, in white, into a texture; the texture
 is kept and tinted each time it is used. `TextInit` loads the font and `TextQuit` frees it.
 
 The font is `assets/Oxanium.ttf`. CMake turns it into `Font.c` in the build directory, one array
@@ -171,11 +171,13 @@ So while nothing moves, nothing is drawn and the program sleeps.
 
 ## Build files
 
-- `CMakeLists.txt` downloads SDL2 and SDL2_ttf, generates `Font.c`, and builds every `.c` file
-  under `src/` into one statically linked executable. A new source file is picked up without
-  editing it.
+- `CMakeLists.txt` downloads SDL3 and SDL_ttf, generates `Font.c`, and builds every `.c` file under
+  `src/` into one statically linked executable. A new source file is picked up without editing it.
+  It also turns off the parts of SDL the game does not use, such as `SDL_AUDIO`: to use one, take
+  it off that list.
 - `CMakePresets.json` holds the ready-made configurations: `default`, `mingw`, and `sanitize`, a
   Debug build that stops at the first memory error, or undefined behaviour in the game's own code.
+  The workflow presets `default` and `mingw` configure, build and package in one command.
 
 ## Continuous integration
 

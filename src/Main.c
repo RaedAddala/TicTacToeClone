@@ -6,7 +6,8 @@
         I am making a TicTacToe Clone. No need for further info.
 */
 
-#include <SDL.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
 #include <stdlib.h>
 #include "core/App.h"
 #include "draw/Text.h"
@@ -24,13 +25,13 @@ static bool Run(void)
 	Layout layout;
 	bool dirty = true, animating = false;
 	if (!WindowOpen("TicTacToe", DESIGN_WIDTH, DESIGN_HEIGHT) || !TextInit()) return false;
-	AppInit(&app, SDL_GetTicks64());
+	AppInit(&app, SDL_GetTicks());
 	while (!app.quit)
 	{
 		SDL_Event event;
 		const bool settling = animating; // the frame after the last one shows everything at rest
 		int timeout = -1, width = DESIGN_WIDTH, height = DESIGN_HEIGHT;
-		animating = AppTick(&app, SDL_GetTicks64());
+		animating = AppTick(&app, SDL_GetTicks());
 		if (dirty || animating || settling)
 		{
 			WindowSize(&width, &height);
@@ -40,7 +41,7 @@ static bool Run(void)
 		}
 		if (animating)
 		{
-			const Uint64 next = app.now + FRAME_MS, now = SDL_GetTicks64();
+			const Uint64 next = app.now + FRAME_MS, now = SDL_GetTicks();
 			timeout = next > now ? (int)(next - now) : 0;
 		}
 		if (!SDL_WaitEventTimeout(&event, timeout))
@@ -48,12 +49,13 @@ static bool Run(void)
 			if (animating) continue;
 			return false;
 		}
-		app.now = SDL_GetTicks64();
+		app.now = SDL_GetTicks();
 		do
 		{
-			if (event.type == SDL_RENDER_DEVICE_RESET) TextFlush();
-			if (event.type == SDL_WINDOWEVENT || event.type == SDL_RENDER_TARGETS_RESET ||
-			    event.type == SDL_RENDER_DEVICE_RESET || InputHandle(&app, &layout, &event))
+			if (event.type == SDL_EVENT_RENDER_DEVICE_RESET) TextFlush();
+			if ((event.type >= SDL_EVENT_WINDOW_FIRST && event.type <= SDL_EVENT_WINDOW_LAST) ||
+			    event.type == SDL_EVENT_RENDER_TARGETS_RESET || event.type == SDL_EVENT_RENDER_DEVICE_RESET ||
+			    InputHandle(&app, &layout, &event))
 				dirty = true;
 		} while (SDL_PollEvent(&event));
 	}

@@ -1,5 +1,5 @@
 #pragma once
-#include <SDL.h>
+#include <SDL3/SDL.h>
 
 SDL_Color DrawMix(SDL_Color from, SDL_Color to, float amount);
 void DrawRect(SDL_FRect rect, SDL_Color color);

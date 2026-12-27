@@ -22,7 +22,12 @@ SDL_Color DrawMix(SDL_Color from, SDL_Color to, float amount)
 void DrawRect(SDL_FRect rect, SDL_Color color)
 {
 	SDL_SetRenderDrawColor(WindowRenderer(), color.r, color.g, color.b, color.a);
-	SDL_RenderFillRectF(WindowRenderer(), &rect);
+	SDL_RenderFillRect(WindowRenderer(), &rect);
+}
+
+static SDL_FColor Tint(SDL_Color color, float alpha)
+{
+	return (SDL_FColor){(float)color.r / 255, (float)color.g / 255, (float)color.b / 255, (float)color.a / 255 * alpha};
 }
 
 static bool Near(SDL_FPoint a, SDL_FPoint b)
@@ -53,8 +58,8 @@ static void FillConvex(SDL_FPoint* points, int given, SDL_Color color, float glo
 	}
 	for (int halo = glow > 0; halo >= 0; halo--)
 	{
-		const SDL_Color solid = {color.r, color.g, color.b, (Uint8)((float)color.a * (halo ? HALO : 1))};
-		const SDL_Color clear = {color.r, color.g, color.b, 0};
+		const SDL_FColor solid = Tint(color, halo ? HALO : 1);
+		const SDL_FColor clear = Tint(color, 0);
 		const float reach = halo ? glow : 0.5f;
 		for (int i = 0, last = count - 1; i < count; last = i++)
 		{
@@ -112,7 +117,7 @@ void DrawArc(float cx, float cy, float radius, float thickness, float sweep, SDL
 	}
 	for (int halo = glow > 0; halo >= 0; halo--)
 	{
-		const Uint8 alpha = (Uint8)((float)color.a * (halo ? HALO : 1));
+		const SDL_FColor solid = Tint(color, halo ? HALO : 1), clear = Tint(color, 0);
 		const float reach = halo ? glow : 0.5f;
 		const float radii[4] = {SDL_max(inner - reach, 0.0f), inner + 0.5f, outer - 0.5f, outer + reach};
 		for (int i = 0; i <= steps; i++)
@@ -120,9 +125,8 @@ void DrawArc(float cx, float cy, float radius, float thickness, float sweep, SDL
 			const float angle = turn * (float)i / (float)steps - PI / 2;
 			const float dx = SDL_cosf(angle), dy = SDL_sinf(angle);
 			for (int k = 0; k < 4; k++)
-				vertices[4 * i + k] = (SDL_Vertex){{cx + radii[k] * dx, cy + radii[k] * dy},
-				                                   {color.r, color.g, color.b, k == 0 || k == 3 ? 0 : alpha},
-				                                   {0, 0}};
+				vertices[4 * i + k] =
+					(SDL_Vertex){{cx + radii[k] * dx, cy + radii[k] * dy}, k == 0 || k == 3 ? clear : solid, {0, 0}};
 		}
 		SDL_RenderGeometry(WindowRenderer(), NULL, vertices, 4 * (steps + 1), indices, used);
 	}

@@ -1,5 +1,5 @@
 #include "draw/Text.h"
-#include <SDL_ttf.h>
+#include <SDL3_ttf/SDL_ttf.h>
 #include "draw/Window.h"
 
 #define TEXT_SLOTS 64
@@ -23,8 +23,14 @@ static int text_count;
 
 bool TextInit(void)
 {
-	if (TTF_Init()) return false;
-	font = TTF_OpenFontIndexRW(SDL_RWFromConstMem(FONT_DATA, (int)FONT_SIZE), 1, 16, (long)FONT_INSTANCE << 16);
+	if (!TTF_Init()) return false;
+	const SDL_PropertiesID options = SDL_CreateProperties();
+	SDL_SetPointerProperty(options, TTF_PROP_FONT_CREATE_IOSTREAM_POINTER, SDL_IOFromConstMem(FONT_DATA, FONT_SIZE));
+	SDL_SetBooleanProperty(options, TTF_PROP_FONT_CREATE_IOSTREAM_AUTOCLOSE_BOOLEAN, true);
+	SDL_SetFloatProperty(options, TTF_PROP_FONT_CREATE_SIZE_FLOAT, 16);
+	SDL_SetNumberProperty(options, TTF_PROP_FONT_CREATE_FACE_NUMBER, (Sint64)FONT_INSTANCE << 16);
+	font = TTF_OpenFontWithProperties(options);
+	SDL_DestroyProperties(options);
 	return font != NULL;
 }
 
@@ -51,14 +57,14 @@ static const Text* FindText(const char* text, float size)
 	for (int i = 0; i < text_count; i++)
 		if (texts[i].size == pixels && !SDL_strcmp(texts[i].text, text)) return &texts[i];
 	if (text_count == TEXT_SLOTS) TextFlush();
-	if (TTF_SetFontSize(font, pixels)) return NULL;
-	surface = TTF_RenderUTF8_Blended(font, text, (SDL_Color){255, 255, 255, 255});
+	if (!TTF_SetFontSize(font, (float)pixels)) return NULL;
+	surface = TTF_RenderText_Blended(font, text, 0, (SDL_Color){255, 255, 255, 255});
 	if (!surface) return NULL;
 	slot = &texts[text_count];
 	*slot = (Text){.size = pixels, .w = surface->w, .h = surface->h};
 	SDL_strlcpy(slot->text, text, sizeof slot->text);
 	slot->texture = SDL_CreateTextureFromSurface(WindowRenderer(), surface);
-	SDL_FreeSurface(surface);
+	SDL_DestroySurface(surface);
 	if (!slot->texture) return NULL;
 	text_count++;
 	return slot;
@@ -69,9 +75,9 @@ void TextDraw(const char* text, float size, float x, float y, float align, SDL_C
 	const Text* found = FindText(text, size);
 	if (!found) return;
 	SDL_SetTextureColorMod(found->texture, color.r, color.g, color.b);
-	SDL_RenderCopy(WindowRenderer(), found->texture, NULL,
-	               &(SDL_Rect){(int)SDL_floorf(x - align * (float)found->w + 0.5f),
-	                           (int)SDL_floorf(y - (float)found->h / 2 + 0.5f), found->w, found->h});
+	SDL_RenderTexture(WindowRenderer(), found->texture, NULL,
+	                  &(SDL_FRect){SDL_floorf(x - align * (float)found->w + 0.5f),
+	                               SDL_floorf(y - (float)found->h / 2 + 0.5f), (float)found->w, (float)found->h});
 }
 
 float TextWidth(const char* text, float size)

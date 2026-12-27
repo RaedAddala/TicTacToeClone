@@ -1,5 +1,5 @@
 #pragma once
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include "core/App.h"
 
 // The size of the tall design, in design pixels. The window opens at this size.
@@ -21,4 +21,4 @@ typedef struct
 } Layout;
 
 void LayoutCompute(Layout* layout, int width, int height);
-Widget LayoutHit(const Layout* layout, Screen screen, int x, int y);
+Widget LayoutHit(const Layout* layout, Screen screen, float x, float y);

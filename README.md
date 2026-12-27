@@ -6,9 +6,9 @@ A two-player Tic-Tac-Toe written in C. It was [my first programming project](#hi
 
 ![A round played with the mouse](docs/gameplay.gif)
 
-The window, the input and the drawing all go through [SDL2](https://www.libsdl.org/), which hides the
+The window, the input and the drawing all go through [SDL3](https://www.libsdl.org/), which hides the
 differences between operating systems: the same source builds on Linux and on Windows.
-[SDL2_ttf](https://github.com/libsdl-org/SDL_ttf) draws the text with [FreeType](https://freetype.org/).
+[SDL3_ttf](https://github.com/libsdl-org/SDL_ttf) draws the text with [FreeType](https://freetype.org/).
 
 ## Supported platforms
 
@@ -65,8 +65,8 @@ on nothing and ending at `main`.
 
 ## Build
 
-You need [CMake](https://cmake.org/download/) 3.25 or newer and a C11 compiler.
-The first configure downloads SDL2 2.32.10 and SDL2_ttf 2.24.0, which brings its own FreeType.
+You need [CMake](https://cmake.org/download/) 3.28 or newer, [Git](https://git-scm.com/) and a C11 compiler.
+The first configure downloads SDL 3.4.22 and SDL_ttf 3.2.2 with its own FreeType.
 All of them are linked statically and the font is inside the executable, so the game is a single file.
 
 ### Platform setup
@@ -80,12 +80,12 @@ sudo apt install build-essential cmake git libx11-dev libxext-dev libxcursor-dev
 ```
 
 For other distributions, see the
-[SDL Linux notes](https://github.com/libsdl-org/SDL/blob/release-2.32.10/docs/README-linux.md).
+[SDL Linux notes](https://github.com/libsdl-org/SDL/blob/release-3.4.22/docs/README-linux.md).
 
 On **Windows with Visual C++**, use the x64 Native Tools Command Prompt for VS.
 You can also open the project folder directly in Visual Studio.
 
-On **Windows with MinGW**, make sure `gcc` and `mingw32-make` are on your `PATH`.
+On **Windows with MinGW**, make sure `gcc` and [`ninja`](https://ninja-build.org/) are on your `PATH`.
 
 ### Build and run
 
@@ -114,8 +114,8 @@ With the Visual Studio generator, add `--config Debug` to both the build and ins
 
 ### Package
 
-Run `cmake --build --preset default --target package` to create
-`TicTacToe-1.0-<system>.zip` in the build directory. Use `--preset mingw` with MinGW.
+Run `cmake --workflow --preset default` to configure, build and create `TicTacToe-1.0-<system>.zip` in the
+build directory, all at once. Use `--preset mingw` with MinGW.
 
 ### Check for errors
 

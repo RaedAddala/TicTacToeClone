@@ -1,5 +1,5 @@
 #pragma once
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <stdbool.h>
 
 bool WindowOpen(const char* title, int width, int height); // on failure the reason is in SDL_GetError()

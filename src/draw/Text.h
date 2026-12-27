@@ -1,5 +1,5 @@
 #pragma once
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <stdbool.h>
 
 bool TextInit(void);  // after the window is open; on failure the reason is in SDL_GetError()
