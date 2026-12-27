@@ -1,10 +1,27 @@
 # TicTacToe
 
-A two-player Tic-Tac-Toe written in C. It was my first programming project.
+[![CI](https://github.com/RaedAddala/TicTacToeClone/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/RaedAddala/TicTacToeClone/actions/workflows/ci.yml)
+
+A two-player Tic-Tac-Toe written in C. It was [my first programming project](#history).
+
+![A round played with the mouse](docs/gameplay.gif)
 
 The window, the input and the drawing all go through [SDL2](https://www.libsdl.org/), which hides the
 differences between operating systems: the same source builds on Linux and on Windows.
 [SDL2_ttf](https://github.com/libsdl-org/SDL_ttf) draws the text with [FreeType](https://freetype.org/).
+
+## Supported platforms
+
+Every push is built and started on each of these by [GitHub Actions](.github/workflows/ci.yml).
+
+| System | Compilers |
+| --- | --- |
+| Linux (Ubuntu 24.04, x64) | GCC, Clang |
+| Windows (Server 2025, x64) | Visual C++, MinGW-w64 |
+
+To download a build, open the latest run on the
+[Actions page](https://github.com/RaedAddala/TicTacToeClone/actions) and choose a ZIP under *Artifacts*.
+GitHub asks you to sign in for this.
 
 ## How to play
 
@@ -22,6 +39,8 @@ on or off.
   board and the keys are ignored for the first 0.4 seconds, so a double-click doesn't skip the result.
 - You can resize the window. In a wide window the scores move beside the board.
 
+![The menu, and a finished round in a wide window](docs/screenshot.png)
+
 | Key | In the menu | In a game |
 | --- | --- | --- |
 | Arrow keys | Up and Down choose a row, Left and Right change its option | Move the cell cursor |
@@ -31,14 +50,22 @@ on or off.
 
 A match's scores are reset when you start a new one from the menu.
 
-## Source
+## Architecture
+
+| Folder | Work |
+| --- | --- |
+| `src/core/` | The rules and the state of the program |
+| `src/draw/` | The window, shapes and text |
+| `src/ui/` | Where things are, and the mouse and keyboard |
+| `src/screens/` | What the menu and the game look like |
+| `src/Main.c` | Start-up and the loop, which sleeps while nothing moves |
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains each source file, starting from the ones that depend
 on nothing and ending at `main`.
 
 ## Build
 
-You need [CMake](https://cmake.org/download/) 3.24 or newer and a C11 compiler.
+You need [CMake](https://cmake.org/download/) 3.25 or newer and a C11 compiler.
 The first configure downloads SDL2 2.32.10 and SDL2_ttf 2.24.0, which brings its own FreeType.
 All of them are linked statically and the font is inside the executable, so the game is a single file.
 
@@ -89,6 +116,36 @@ With the Visual Studio generator, add `--config Debug` to both the build and ins
 
 Run `cmake --build --preset default --target package` to create
 `TicTacToe-1.0-<system>.zip` in the build directory. Use `--preset mingw` with MinGW.
+
+### Check for errors
+
+On Linux, this Debug build stops at the first memory error or undefined behaviour while you play:
+
+```sh
+cmake --preset sanitize
+cmake --build --preset sanitize
+./build-sanitize/TicTacToe
+```
+
+`.github/play.sh` plays it by itself, as CI does. It needs `xvfb` and `xdotool`:
+
+```sh
+xvfb-run -a -s "-screen 0 1600x1200x24" .github/play.sh build-sanitize/TicTacToe
+```
+
+Add `-DWARNINGS_AS_ERRORS=ON` to any configure command to stop the build on a compiler warning in the
+game's own code, as CI does.
+
+## History
+
+I wrote the first version in March 2022, as my first programming project. In December 2026 I came back
+to it: I reorganised the code, redesigned the interface and added these automatic checks. The original
+commits are still in the [history](https://github.com/RaedAddala/TicTacToeClone/commits/master), so you
+can compare where it started with where it is now.
+
+## License
+
+The game is under the [MIT License](LICENSE).
 
 ## Credits
 

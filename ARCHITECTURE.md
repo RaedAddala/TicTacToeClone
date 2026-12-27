@@ -174,4 +174,17 @@ So while nothing moves, nothing is drawn and the program sleeps.
 - `CMakeLists.txt` downloads SDL2 and SDL2_ttf, generates `Font.c`, and builds every `.c` file
   under `src/` into one statically linked executable. A new source file is picked up without
   editing it.
-- `CMakePresets.json` holds the two ready-made configurations, `default` and `mingw`.
+- `CMakePresets.json` holds the ready-made configurations: `default`, `mingw`, and `sanitize`, a
+  Debug build that stops at the first memory error, or undefined behaviour in the game's own code.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` builds the game with four compilers on every push and pull request,
+with warnings as errors. It uses three scripts:
+
+- `play.sh` plays the real game on Linux with a simulated mouse and keyboard: options, a win, a
+  draw, a resize and quitting. It clicks at fixed positions, so a change in `Layout.c` or in the
+  menu may need a change there.
+- `open.ps1` opens the game on Windows, checks that it stays open and closes it.
+- `check-package.sh` checks that a ZIP holds the game and the licences, and that the game needs no
+  library that is not part of the system.

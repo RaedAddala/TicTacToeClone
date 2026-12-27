@@ -17,6 +17,17 @@
             "inherits": "default",
             "generator": "MinGW Makefiles",
             "binaryDir": "${sourceDir}/build-mingw"
+        },
+        {
+            "name": "sanitize",
+            "displayName": "Debug with AddressSanitizer and UndefinedBehaviorSanitizer (GCC or Clang on Linux)",
+            "inherits": "default",
+            "binaryDir": "${sourceDir}/build-sanitize",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_C_FLAGS": "-fsanitize=address -fno-omit-frame-pointer",
+                "SANITIZE_UNDEFINED": "ON"
+            }
         }
     ],
     "buildPresets": [
@@ -28,6 +39,10 @@
         {
             "name": "mingw",
             "configurePreset": "mingw"
+        },
+        {
+            "name": "sanitize",
+            "configurePreset": "sanitize"
         }
     ]
 }
