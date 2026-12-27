@@ -58,6 +58,11 @@ void WindowPresent(void)
 	SDL_RenderPresent(renderer);
 }
 
+void WindowToggleFullscreen(void)
+{
+	SDL_SetWindowFullscreen(window, !(SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN));
+}
+
 void WindowClose(void)
 {
 	if (renderer) SDL_DestroyRenderer(renderer);

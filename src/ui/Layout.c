@@ -5,7 +5,8 @@
 #define WIDE_HEIGHT 720.0f
 #define WIDE_BOARD 608.0f
 #define MENU_WIDTH 440.0f
-#define MENU_HEIGHT 481.0f
+#define MENU_HEIGHT 585.0f
+#define OPTION_STEP 52.0f
 #define CONTINUE_HEIGHT 84.0f // added to the menu by its Continue button
 
 typedef struct
@@ -67,12 +68,12 @@ void LayoutCompute(Layout* layout, const App* app, int width, int height)
 	frame = Centered(layout, MENU_WIDTH, MENU_HEIGHT + down);
 	layout->logo = Place(frame, 124, 0, 192, 92);
 	layout->title = (SDL_FPoint){frame.x + 220 * frame.unit, frame.y + 137 * frame.unit};
-	layout->panel = Place(frame, 0, 293 + down, MENU_WIDTH, 116);
+	layout->panel = Place(frame, 0, 293 + down, MENU_WIDTH, 220);
 	widget[WIDGET_CONTINUE] = Place(frame, 0, 197, MENU_WIDTH, 72);
 	widget[WIDGET_PLAY] = Place(frame, 0, 197 + down, MENU_WIDTH, 72);
-	widget[WIDGET_FIRST_MOVE] = Place(frame, 8, 301 + down, 424, 48);
-	widget[WIDGET_ANIMATIONS] = Place(frame, 8, 353 + down, 424, 48);
-	widget[WIDGET_QUIT] = Place(frame, 0, 433 + down, 128, 48);
+	for (int i = WIDGET_FIRST_MOVE; i <= WIDGET_ANIMATIONS; i++)
+		widget[i] = Place(frame, 8, 301 + down + (float)(i - WIDGET_FIRST_MOVE) * OPTION_STEP, 424, 48);
+	widget[WIDGET_QUIT] = Place(frame, 0, 537 + down, 128, 48);
 }
 
 Widget LayoutHit(const Layout* layout, const App* app, float x, float y)

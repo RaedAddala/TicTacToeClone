@@ -31,7 +31,7 @@ static bool Move(App* app, const Layout* layout, int dx, int dy)
 	const bool chosen = app->keyboard && app->focus != WIDGET_NONE;
 	if (app->screen == SCREEN_MENU)
 	{
-		const bool option = app->focus == WIDGET_FIRST_MOVE || app->focus == WIDGET_ANIMATIONS;
+		const bool option = app->focus >= WIDGET_FIRST_MOVE && app->focus <= WIDGET_ANIMATIONS;
 		if (dx) return chosen && option && Activate(app, layout, app->focus);
 		app->focus =
 			chosen ? (Widget)SDL_clamp((int)app->focus + dy, (int)AppMenuTop(app), WIDGET_QUIT) : AppMenuTop(app);

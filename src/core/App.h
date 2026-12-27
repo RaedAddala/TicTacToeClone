@@ -2,6 +2,7 @@
 #include <SDL3/SDL.h>
 #include <stdbool.h>
 #include "core/Game.h"
+#include "core/Options.h"
 
 #define MARK_X_MS 180
 #define MARK_O_MS 200
@@ -22,11 +23,12 @@ typedef enum
 
 typedef enum
 {
-	FIRST_X,
-	FIRST_O,
-	FIRST_ALTERNATE,
-	FIRST_COUNT
-} FirstMove;
+	CUE_NONE,
+	CUE_X,
+	CUE_O,
+	CUE_WIN,
+	CUE_DRAW
+} Cue;
 
 typedef enum
 {
@@ -36,7 +38,9 @@ typedef enum
 	WIDGET_AGAIN,
 	WIDGET_CONTINUE, // the menu, from top to bottom; this one shows only once a match has started
 	WIDGET_PLAY,
-	WIDGET_FIRST_MOVE,
+	WIDGET_FIRST_MOVE, // the options
+	WIDGET_LENGTH,
+	WIDGET_SOUND,
 	WIDGET_ANIMATIONS,
 	WIDGET_QUIT,
 	WIDGET_COUNT
@@ -46,9 +50,9 @@ typedef struct
 {
 	Screen screen;
 	bool quit;
-	FirstMove first_move;
-	bool animations;
-	bool match; // one has started, so the menu can go back to it
+	Options options;
+	Cue cue;    // the sound to play next
+	bool match; // one is under way, so the menu can go back to it
 	Game game;
 	Game faded; // the round before, while its marks fade out
 	Player starter;
@@ -65,5 +69,7 @@ typedef struct
 void AppInit(App* app, Uint64 now);
 void AppActivate(App* app, Widget widget);
 Widget AppMenuTop(const App* app);
+int AppWinsNeeded(const App* app); // to win the match; 0 when it is endless
+bool AppMatchOver(const App* app);
 bool AppTick(App* app, Uint64 now); // true while an animation is running
 float AppProgress(const App* app, Uint64 since, int duration);

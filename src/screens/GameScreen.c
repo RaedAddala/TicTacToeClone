@@ -7,14 +7,18 @@
 static void DrawScore(const App* app, Player player, float size, float x, float y, float align)
 {
 	const Game* game = &app->game;
-	char text[12];
+	const int needed = player == PLAYER_NONE ? 0 : AppWinsNeeded(app);
+	char text[24];
 	float bump = 0;
 	if (game->state != STATE_PLAYING && game->winner == player)
 	{
 		const float t = AppProgress(app, app->over_at + WIN_DELAY_MS, BUMP_MS);
 		bump = t < 0.4f ? t / 0.4f : (1 - t) / 0.6f;
 	}
-	SDL_snprintf(text, sizeof text, "%02d", app->score[player]);
+	if (needed > 0)
+		SDL_snprintf(text, sizeof text, "%d/%d", app->score[player], needed);
+	else
+		SDL_snprintf(text, sizeof text, "%02d", app->score[player]);
 	TextDraw(text, size * (1 + 0.25f * bump), x, y, align, TEXT);
 }
 
@@ -49,14 +53,18 @@ static void DrawDraws(const App* app, const Layout* layout)
 	DrawScore(app, PLAYER_NONE, 28 * u, x, y + 10 * u, 0.5f);
 }
 
-static void DrawStatus(const Layout* layout, const Game* game)
+static void DrawStatus(const App* app, const Layout* layout)
 {
+	const Game* game = &app->game;
 	const float size = (layout->wide ? 32 : 24) * layout->unit, align = layout->wide ? 0 : 0.5f;
 	const char* text = game->turn == PLAYER_X ? "X TO PLAY" : "O TO PLAY";
 	SDL_Color color = MARK[game->turn];
 	if (game->state == STATE_WON)
 	{
-		text = game->winner == PLAYER_X ? "X WINS THE ROUND" : "O WINS THE ROUND";
+		if (AppMatchOver(app))
+			text = game->winner == PLAYER_X ? "X WINS THE MATCH" : "O WINS THE MATCH";
+		else
+			text = game->winner == PLAYER_X ? "X WINS THE ROUND" : "O WINS THE ROUND";
 		color = AMBER;
 	}
 	else if (game->state == STATE_TIE)
@@ -152,11 +160,12 @@ static void DrawBoard(const App* app, const Layout* layout)
 void GameScreenDraw(const App* app, const Layout* layout)
 {
 	const bool over = app->game.state != STATE_PLAYING;
+	const char* again = AppMatchOver(app) ? "NEW MATCH" : "PLAY AGAIN";
 	DrawCard(app, layout, PLAYER_X);
 	DrawCard(app, layout, PLAYER_O);
 	DrawDraws(app, layout);
-	DrawStatus(layout, &app->game);
+	DrawStatus(app, layout);
 	DrawBoard(app, layout);
 	PaintButton(app, layout, WIDGET_BACK, "MENU", "Esc", false);
-	PaintButton(app, layout, WIDGET_AGAIN, over ? "PLAY AGAIN" : "RESTART ROUND", over ? "Enter" : "R", over);
+	PaintButton(app, layout, WIDGET_AGAIN, over ? again : "RESTART ROUND", over ? "Enter" : "R", over);
 }

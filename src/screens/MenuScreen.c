@@ -5,6 +5,7 @@
 #include "screens/Style.h"
 
 static const char* const FIRST_MOVES[FIRST_COUNT] = {"X", "O", "ALTERNATE"};
+static const char* const LENGTHS[LENGTH_COUNT] = {"ENDLESS", "FIRST TO 3", "FIRST TO 5"};
 
 // A row of the menu that shows its value; activating it moves to the next one.
 static void DrawOption(const App* app, const Layout* layout, Widget widget, const char* label, const char* value)
@@ -57,8 +58,10 @@ void MenuScreenDraw(const App* app, const Layout* layout)
 		DrawStart(app, layout, WIDGET_PLAY, "TWO PLAYERS", "Share this mouse and keyboard");
 
 	PaintPanel(layout->panel, 12 * u, SURFACE, EDGE, 2 * u, 0);
-	DrawOption(app, layout, WIDGET_FIRST_MOVE, "FIRST MOVE", FIRST_MOVES[app->first_move]);
-	DrawOption(app, layout, WIDGET_ANIMATIONS, "ANIMATIONS", app->animations ? "ON" : "OFF");
+	DrawOption(app, layout, WIDGET_FIRST_MOVE, "FIRST MOVE", FIRST_MOVES[app->options.first_move]);
+	DrawOption(app, layout, WIDGET_LENGTH, "MATCH", LENGTHS[app->options.length]);
+	DrawOption(app, layout, WIDGET_SOUND, "SOUND", app->options.sound ? "ON" : "OFF");
+	DrawOption(app, layout, WIDGET_ANIMATIONS, "ANIMATIONS", app->options.animations ? "ON" : "OFF");
 
 	PaintButton(app, layout, WIDGET_QUIT, "QUIT", "Esc", false);
 	TextDraw("ARROWS MOVE, ENTER SELECTS", 13 * u, layout->panel.x + layout->panel.w, quit.y + quit.h / 2, 1, MUTED);

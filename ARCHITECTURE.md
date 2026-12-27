@@ -1,11 +1,12 @@
 # Architecture
 
-The game is one executable. Its sources are in four folders under `src/`, one per kind of work,
+The game is one executable. Its sources are in five folders under `src/`, one per kind of work,
 plus `Main.c`. A file is included by its path from `src/`, for example `#include "core/App.h"`.
 
 ```text
 src/
   core/      what is happening: the rules and the state of the program
+  sound/     how to play a sound
   draw/      how to paint: the window, shapes and text
   ui/        where things are and how the player reaches them
   screens/   what is painted: the menu and the game
@@ -18,10 +19,11 @@ from top to bottom. `core/` and `draw/` use no other folder.
 | Folder | Uses |
 | --- | --- |
 | `core/` | nothing |
+| `sound/` | `core/` |
 | `draw/` | nothing |
 | `ui/` | `core/` |
 | `screens/` | `core/`, `ui/`, `draw/` |
-| `Main.c` | all four |
+| `Main.c` | all five |
 
 Inside each section below, the files are also in dependency order.
 
@@ -39,14 +41,23 @@ Depends on nothing, not even SDL.
 - After a win, `win_lines` says which of the eight `LINES` are complete and `win_cells` which
   cells are on them. A single move can complete two lines.
 
+### `Options.h`, `Options.c`: the choices of the menu
+
+Depends on nothing in the project.
+
+`Options` holds the four options. `OptionsLoad` reads them from `options.txt` in the user's folder
+for application data, and uses the default for anything missing or impossible. `OptionsSave` runs
+each time one changes.
+
 ### `App.h`, `App.c`: what the program is doing
 
-Uses `Game`.
+Uses `Game` and `Options`.
 
 `App` is the whole state of the program besides the window:
 
-- the screen that is showing (menu or game) and the two options of the menu;
-- the match: whether one has started, the current `Game`, the scores and who started the round;
+- the screen that is showing (menu or game) and the options of the menu;
+- `cue`, the sound that the last change asks for;
+- the match: whether one is under way, the current `Game`, the scores and who started the round;
 - `focus`, the widget under the mouse or chosen with the arrow keys, and `pressed`, the widget
   the mouse button went down on;
 - the times at which each animation started.
@@ -54,13 +65,23 @@ Uses `Game`.
 `Widget` names everything that can be clicked: the nine cells, the buttons and the menu rows.
 `AppActivate(app, widget)` is the one place where a choice takes effect, whether it came from
 the mouse or the keyboard: it plays a cell, starts or restarts a round, changes an option,
-changes screen or quits.
+changes screen or quits. `AppMatchOver` says whether a player has won the whole match.
 
 Animations are not objects. A start time is stored, and `AppProgress` turns it into a number
 from 0 to 1 when a frame is drawn. `AppTick` advances the hover highlights and reports whether
 anything is still moving.
 
-## 2. `src/draw/`: the window and the paint
+## 2. `src/sound/`: the sounds
+
+### `Sound.h`, `Sound.c`
+
+Uses `App` for the names of the sounds.
+
+`SoundPlay` plays one of the files of `assets/sounds`, which CMake compiles in like the font. An
+open sound device keeps the computer awake, so it is opened for the first sound, and the loop calls
+`SoundClose` after 30 seconds without an event. Opening it is slow, so a short-lived thread does it.
+
+## 3. `src/draw/`: the window and the paint
 
 Everything that touches the screen goes through this folder. It knows nothing about the game.
 
@@ -94,7 +115,7 @@ is kept and tinted each time it is used. `TextInit` loads the font and `TextQuit
 The font is `assets/Oxanium.ttf`. CMake turns it into `Font.c` in the build directory, one array
 of bytes named `FONT_DATA`, so the game needs no file next to the executable.
 
-## 3. `src/ui/`: positions and input
+## 4. `src/ui/`: positions and input
 
 ### `Layout.h`, `Layout.c`: where everything is
 
@@ -116,7 +137,7 @@ released on the same widget calls `AppActivate`; the arrow keys move `focus` ove
 the menu, and Enter, Space, R and Esc call `AppActivate`. It returns true when the screen has to
 be drawn again.
 
-## 4. `src/screens/`: what the screens look like
+## 5. `src/screens/`: what the screens look like
 
 These files read the state from `App` and the positions from `Layout`, and draw with `draw/`.
 They change nothing.
@@ -140,8 +161,8 @@ pressed or chosen with the keyboard.
 
 Uses `Paint` and everything `Paint` uses.
 
-`MenuScreenDraw` draws the logo, the title, the start button (or Continue and New match), the two
-option rows and Quit.
+`MenuScreenDraw` draws the logo, the title, the start button (or Continue and New match), the option
+rows and Quit.
 
 ### `GameScreen.h`, `GameScreen.c`: the game
 
@@ -157,7 +178,7 @@ Uses `MenuScreen`, `GameScreen`, `Style`, `Draw` and `Window`.
 `Render` draws the background grid, then the screen that `App` says is showing, then the
 scanlines, and presents the frame.
 
-## 5. `src/Main.c`: start-up and the loop
+## 6. `src/Main.c`: start-up and the loop
 
 Uses every folder.
 
@@ -168,7 +189,7 @@ the loop:
 2. If something changed or an animation is running, `LayoutCompute` and `Render` draw a frame.
 3. The loop waits for the next event: for as long as it takes when nothing moves, or for one
    frame while an animation runs.
-4. Each waiting event goes to `InputHandle`.
+4. Each waiting event goes to `InputHandle`, then the sound that it asked for is played.
 
 So while nothing moves, nothing is drawn and the program sleeps.
 
@@ -177,9 +198,9 @@ Windows and macOS hold up step 3 for as long as the user drags the edge of the w
 
 ## Build files
 
-- `CMakeLists.txt` downloads SDL3 and SDL_ttf, generates `Font.c` and `Icon.c`, and builds every `.c` file under
+- `CMakeLists.txt` downloads SDL3 and SDL_ttf, generates the font, icon and sounds as C files, and builds every `.c` file under
   `src/` into one statically linked executable. A new source file is picked up without editing it.
-  It also turns off the parts of SDL the game does not use, such as `SDL_AUDIO`: to use one, take
+  It also turns off the parts of SDL the game does not use, such as `SDL_CAMERA`: to use one, take
   it off that list.
 - `packaging/` holds `package.cmake`, which says where each system expects the files and which kind of
   package it gets, and the descriptions that go with them: `windows.rc.in` (icon and version of the

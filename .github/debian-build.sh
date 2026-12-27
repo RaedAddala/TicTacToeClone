@@ -20,7 +20,8 @@ apt-get -qq update
 compiler=gcc
 [ "$arch" = "$(dpkg --print-architecture)" ] || compiler=gcc-${target/_/-}
 libraries=$(printf "%s:$arch " libc6-dev libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxfixes-dev \
-    libxss-dev libgl1-mesa-dev libegl1-mesa-dev libwayland-dev libxkbcommon-dev)
+    libxss-dev libgl1-mesa-dev libegl1-mesa-dev libwayland-dev libxkbcommon-dev \
+    libasound2-dev libpulse-dev libpipewire-0.3-dev)
 # shellcheck disable=SC2086
 apt-get -qq install -y --no-install-recommends "$compiler" ninja-build git ca-certificates pkg-config \
     libwayland-bin $libraries > /dev/null

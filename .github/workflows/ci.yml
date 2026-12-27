@@ -19,7 +19,7 @@ defaults:
 
 env:
   CMAKE_BUILD_PARALLEL_LEVEL: 4
-  LINUX_PACKAGES: libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxfixes-dev libxss-dev libgl1-mesa-dev
+  LINUX_PACKAGES: libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxfixes-dev libxss-dev libgl1-mesa-dev libasound2-dev libpulse-dev
 
 jobs:
   analyze:

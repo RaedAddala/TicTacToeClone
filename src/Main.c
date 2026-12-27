@@ -13,10 +13,12 @@
 #include "draw/Text.h"
 #include "draw/Window.h"
 #include "screens/Render.h"
+#include "sound/Sound.h"
 #include "ui/Input.h"
 #include "ui/Layout.h"
 
-#define FRAME_MS 16 // paces the animations when the renderer does not wait for the display
+#define FRAME_MS 16      // paces the animations when the renderer does not wait for the display
+#define SILENCE_MS 30000 // without an event, before the sound is closed
 
 static App app;
 static Layout layout;
@@ -64,21 +66,28 @@ static bool Run(void)
 			const Uint64 next = app.now + FRAME_MS, now = SDL_GetTicks();
 			timeout = next > now ? (int)(next - now) : 0;
 		}
+		else if (SoundIsOpen())
+			timeout = SILENCE_MS;
 		if (!SDL_WaitEventTimeout(&event, timeout))
 		{
-			if (animating) continue;
-			return false;
+			if (timeout < 0) return false;
+			if (!animating) SoundClose();
+			continue;
 		}
 		app.now = SDL_GetTicks();
 		do
 		{
 			WindowToPixels(&event);
 			if (event.type == SDL_EVENT_RENDER_DEVICE_RESET) TextFlush();
+			if (event.type == SDL_EVENT_KEY_DOWN && event.key.key == SDLK_F11 && !event.key.repeat)
+				WindowToggleFullscreen();
 			if ((event.type >= SDL_EVENT_WINDOW_FIRST && event.type <= SDL_EVENT_WINDOW_LAST) ||
 			    event.type == SDL_EVENT_RENDER_TARGETS_RESET || event.type == SDL_EVENT_RENDER_DEVICE_RESET ||
 			    InputHandle(&app, &layout, &event))
 				dirty = true;
 		} while (SDL_PollEvent(&event));
+		if (app.cue != CUE_NONE && app.options.sound) SoundPlay(app.cue);
+		app.cue = CUE_NONE;
 	}
 	return true;
 }
@@ -96,6 +105,7 @@ int main(int argc, char** argv)
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "TicTacToe", message, NULL);
 	}
 	SDL_RemoveEventWatch(DrawResizing, NULL);
+	SoundClose();
 	TextQuit();
 	WindowClose();
 	return ok ? EXIT_SUCCESS : EXIT_FAILURE;

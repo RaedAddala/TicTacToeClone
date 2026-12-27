@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.28)
 
 set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "Oldest macOS that can run the game")
-project(TicTacToe VERSION 1.0 LANGUAGES C)
+project(TicTacToe VERSION 1.1 LANGUAGES C)
 set(APP_ID io.github.raedaddala.tictactoe)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # no VCRUNTIME140.dll needed
@@ -11,7 +11,7 @@ option(SANITIZE_UNDEFINED "Stop the game on undefined behaviour in its own code 
 
 # Static dependencies: the game is a single executable.
 set(BUILD_SHARED_LIBS OFF)
-foreach(unused AUDIO CAMERA DIALOG GPU HAPTIC HIDAPI JOYSTICK POWER SENSOR TRAY X11_XTEST)
+foreach(unused CAMERA DIALOG GPU HAPTIC HIDAPI JOYSTICK POWER SENSOR TRAY X11_XTEST)
     set(SDL_${unused} OFF)
 endforeach()
 set(SDLTTF_VENDORED ON) # build SDL_ttf's own FreeType
@@ -48,6 +48,10 @@ function(embed source name file)
     target_sources(TicTacToe PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/${source})
 endfunction()
 embed(Font.c FONT assets/Oxanium.ttf)
+foreach(sound X O WIN DRAW)
+    string(TOLOWER ${sound} file)
+    embed(Sound${sound}.c SOUND_${sound} assets/sounds/${file}.wav)
+endforeach()
 if(LINUX)
     embed(Icon.c ICON assets/icon.png)
 elseif(WIN32)

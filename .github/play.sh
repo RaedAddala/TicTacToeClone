@@ -2,6 +2,8 @@
 # Usage: xvfb-run -a -s "-screen 0 1600x1200x24" .github/play.sh <path to TicTacToe>
 set -euo pipefail
 
+export XDG_DATA_HOME SDL_AUDIO_DRIVER=dummy # keeps your own options out of it, and needs no sound card
+XDG_DATA_HOME=$(mktemp -d)
 timeout 90 "$1" &
 game=$!
 window=$(timeout 30 xdotool search --sync --onlyvisible --name '^TicTacToe$' | head -n 1)
@@ -28,10 +30,12 @@ running() {
 
 sleep 1
 asleep "on the menu"
-click 360 505 # First move: from alternate to X
-click 360 557 # Animations: off, then on
-click 360 557
-click 360 413 # Two players
+click 360 452 # First move: from alternate to X
+click 360 504; click 360 504; click 360 504 # Match: first to 3, first to 5, endless
+click 360 556; click 360 556 # Sound: off, then on
+click 360 608; click 360 608 # Animations: off, then on
+grep -q "first_move=0" "$XDG_DATA_HOME"/*/*/options.txt
+click 360 360 # Two players
 
 # X wins on the top row
 click 173 269; click 173 456; click 360 269; click 360 456; click 547 269
@@ -56,6 +60,6 @@ running "going back to the menu" # Escape on the menu would have quit
 press Escape
 press Return Escape # Continue, then the menu again
 running "quitting from the menu"
-click 204 678 # Quit, lower now that the menu has a Continue button
+click 204 730 # Quit, lower now that the menu has a Continue button
 wait "$game"
 echo "The game was played and closed normally."

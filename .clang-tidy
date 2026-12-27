@@ -4,4 +4,4 @@ Checks: >
   -bugprone-integer-division, -bugprone-narrowing-conversions,
   -clang-analyzer-optin.core.EnumCastOutOfRange, -clang-analyzer-security.FloatLoopCounter
 WarningsAsErrors: '*'
-HeaderFilterRegex: '/src/(core|draw|ui|screens)/'
+HeaderFilterRegex: '/src/(core|sound|draw|ui|screens)/'

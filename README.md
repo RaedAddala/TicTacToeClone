@@ -50,9 +50,14 @@ The Linux packages need glibc 2.34 or newer, for example Ubuntu 22.04 or Debian 
 
 ## How to play
 
-The game opens on a menu. **Two players** starts a match. The two rows below it are options: each
-click moves to the next choice. **First move** is X, O, or each player in turn; **Animations** is
-on or off.
+The game opens on a menu. **Two players** starts a match. The rows below it are options: each click
+moves to the next choice, and the game remembers them.
+
+- **First move** is X, O, or each player in turn.
+- **Match** is endless, or won by the first player to win 3 or 5 rounds.
+- **Sound** and **Animations** are on or off.
+
+In a game:
 
 - Click an empty cell with the left mouse button to play; the players take turns.
 - A faint mark under the pointer shows where the next move lands. The player to move has a glowing
@@ -73,12 +78,14 @@ on or off.
 | Enter or Space | Start or continue, or change the chosen option | Play on the cursor's cell |
 | R | | Restart the round |
 | Esc | Quit | Back to the menu |
+| F11 | Fullscreen | Fullscreen |
 
 ## Architecture
 
 | Folder | Work |
 | --- | --- |
 | `src/core/` | The rules and the state of the program |
+| `src/sound/` | The sounds |
 | `src/draw/` | The window, shapes and text |
 | `src/ui/` | Where things are, and the mouse and keyboard |
 | `src/screens/` | What the menu and the game look like |
@@ -101,10 +108,10 @@ On Debian or Ubuntu, run
 ```sh
 sudo apt install build-essential cmake git libx11-dev libxext-dev libxcursor-dev libxi-dev \
     libxrandr-dev libxfixes-dev libxss-dev libgl1-mesa-dev \
-    libegl1-mesa-dev libwayland-dev libxkbcommon-dev
+    libegl1-mesa-dev libwayland-dev libxkbcommon-dev libasound2-dev libpulse-dev
 ```
 
-The last line is for Wayland. Without it the game still builds, for X11 only.
+The last line is for Wayland and sound. Without it the game still builds, for X11 only and silent.
 
 For other distributions, see the
 [SDL Linux notes](https://github.com/libsdl-org/SDL/blob/release-3.4.22/docs/README-linux.md).
@@ -155,8 +162,8 @@ docker run --rm -v "$PWD:/game" -w /game debian:12 .github/debian-package.sh amd
 To publish a release, set the version in `CMakeLists.txt`, commit it, and push a tag with the same number:
 
 ```sh
-git tag v1.0
-git push origin v1.0
+git tag v1.1
+git push origin v1.1
 ```
 
 ### Check for errors
