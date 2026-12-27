@@ -55,5 +55,9 @@ endif()
 install(TARGETS TicTacToe)
 install(FILES LICENSE DESTINATION share/licenses/TicTacToe)
 install(FILES assets/OFL.txt DESTINATION share/licenses/TicTacToe RENAME Oxanium-OFL.txt)
+install(FILES ${sdl3_SOURCE_DIR}/LICENSE.txt DESTINATION share/licenses/TicTacToe RENAME SDL3.txt)
+install(FILES ${sdl3_ttf_SOURCE_DIR}/external/freetype/docs/FTL.TXT DESTINATION share/licenses/TicTacToe
+    RENAME FreeType-FTL.txt)
+install(FILES README.md DESTINATION share/doc/TicTacToe) # holds the credit FreeType asks for
 set(CPACK_GENERATOR ZIP)
 include(CPack)

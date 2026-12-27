@@ -6,6 +6,7 @@
 #define WIDE_BOARD 608.0f
 #define MENU_WIDTH 440.0f
 #define MENU_HEIGHT 481.0f
+#define CONTINUE_HEIGHT 84.0f // added to the menu by its Continue button
 
 typedef struct
 {
@@ -22,10 +23,11 @@ static Frame Centered(const Layout* layout, float w, float h)
 	return (Frame){(layout->width - w * layout->unit) / 2, (layout->height - h * layout->unit) / 2, layout->unit};
 }
 
-void LayoutCompute(Layout* layout, int width, int height)
+void LayoutCompute(Layout* layout, const App* app, int width, int height)
 {
 	const float tall = SDL_min((float)width / DESIGN_WIDTH, (float)height / DESIGN_HEIGHT);
 	const float wide = SDL_min((float)width / WIDE_WIDTH, (float)height / WIDE_HEIGHT);
+	const float down = app->match ? CONTINUE_HEIGHT : 0;
 	SDL_FRect* widget = layout->widget;
 	Frame frame;
 
@@ -62,21 +64,22 @@ void LayoutCompute(Layout* layout, int width, int height)
 		                                         layout->board.y + (float)(cell / BOARD_SIZE) * side, side, side};
 	}
 
-	frame = Centered(layout, MENU_WIDTH, MENU_HEIGHT);
+	frame = Centered(layout, MENU_WIDTH, MENU_HEIGHT + down);
 	layout->logo = Place(frame, 124, 0, 192, 92);
 	layout->title = (SDL_FPoint){frame.x + 220 * frame.unit, frame.y + 137 * frame.unit};
-	layout->panel = Place(frame, 0, 293, MENU_WIDTH, 116);
-	widget[WIDGET_PLAY] = Place(frame, 0, 197, MENU_WIDTH, 72);
-	widget[WIDGET_FIRST_MOVE] = Place(frame, 8, 301, 424, 48);
-	widget[WIDGET_ANIMATIONS] = Place(frame, 8, 353, 424, 48);
-	widget[WIDGET_QUIT] = Place(frame, 0, 433, 128, 48);
+	layout->panel = Place(frame, 0, 293 + down, MENU_WIDTH, 116);
+	widget[WIDGET_CONTINUE] = Place(frame, 0, 197, MENU_WIDTH, 72);
+	widget[WIDGET_PLAY] = Place(frame, 0, 197 + down, MENU_WIDTH, 72);
+	widget[WIDGET_FIRST_MOVE] = Place(frame, 8, 301 + down, 424, 48);
+	widget[WIDGET_ANIMATIONS] = Place(frame, 8, 353 + down, 424, 48);
+	widget[WIDGET_QUIT] = Place(frame, 0, 433 + down, 128, 48);
 }
 
-Widget LayoutHit(const Layout* layout, Screen screen, float x, float y)
+Widget LayoutHit(const Layout* layout, const App* app, float x, float y)
 {
 	const SDL_FPoint point = {x, y};
-	const int first = screen == SCREEN_GAME ? WIDGET_CELL : WIDGET_PLAY;
-	const int end = screen == SCREEN_GAME ? WIDGET_PLAY : WIDGET_COUNT;
+	const bool game = app->screen == SCREEN_GAME;
+	const int first = game ? WIDGET_CELL : AppMenuTop(app), end = game ? WIDGET_CONTINUE : WIDGET_COUNT;
 	for (int i = first; i < end; i++)
 		if (SDL_PointInRectFloat(&point, &layout->widget[i])) return (Widget)i;
 	return WIDGET_NONE;

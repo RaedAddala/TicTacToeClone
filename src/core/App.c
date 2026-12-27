@@ -25,12 +25,15 @@ static void NewRound(App* app, Player starter)
 	Start(app, &app->round_at, FADE_MS);
 }
 
+static Player NextStarter(const App* app, Player last)
+{
+	if (app->first_move == FIRST_ALTERNATE) return last == PLAYER_X ? PLAYER_O : PLAYER_X;
+	return app->first_move == FIRST_O ? PLAYER_O : PLAYER_X;
+}
+
 static void Restart(App* app)
 {
-	Player starter = app->starter;
-	if (app->game.state != STATE_PLAYING && app->first_move == FIRST_ALTERNATE)
-		starter = starter == PLAYER_X ? PLAYER_O : PLAYER_X;
-	NewRound(app, starter);
+	NewRound(app, app->game.state == STATE_PLAYING ? app->starter : NextStarter(app, app->starter));
 }
 
 // Plays the cell, or starts a new round once the result has been on screen long enough.
@@ -63,16 +66,23 @@ void AppActivate(App* app, Widget widget)
 	case WIDGET_QUIT: app->quit = true; break;
 	case WIDGET_PLAY:
 		SDL_zero(app->score);
-		NewRound(app, app->first_move == FIRST_O ? PLAYER_O : PLAYER_X);
+		app->match = true;
+		NewRound(app, NextStarter(app, PLAYER_O));
 		app->faded = app->game;
 		ShowScreen(app, SCREEN_GAME);
 		break;
+	case WIDGET_CONTINUE: ShowScreen(app, SCREEN_GAME); break;
 	case WIDGET_BACK: ShowScreen(app, SCREEN_MENU); break;
 	case WIDGET_AGAIN: Restart(app); break;
 	case WIDGET_FIRST_MOVE: app->first_move = (FirstMove)((app->first_move + 1) % FIRST_COUNT); break;
 	case WIDGET_ANIMATIONS: app->animations = !app->animations; break;
 	default: PlayCell(app, widget - WIDGET_CELL); break;
 	}
+}
+
+Widget AppMenuTop(const App* app)
+{
+	return app->match ? WIDGET_CONTINUE : WIDGET_PLAY;
 }
 
 bool AppTick(App* app, Uint64 now)

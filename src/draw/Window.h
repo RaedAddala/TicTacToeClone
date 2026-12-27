@@ -4,6 +4,7 @@
 
 bool WindowOpen(const char* title, int width, int height); // on failure the reason is in SDL_GetError()
 void WindowClose(void);
-void WindowSize(int* width, int* height);
+void WindowSize(int* width, int* height); // in pixels
+void WindowToPixels(SDL_Event* event);    // changes the mouse position from window units to pixels
 void WindowPresent(void);
 SDL_Renderer* WindowRenderer(void);

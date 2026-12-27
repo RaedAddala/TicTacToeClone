@@ -42,7 +42,8 @@ sleep 0.5
 
 running "going back to the menu" # Escape on the menu would have quit
 press Escape
+press Return Escape # Continue, then the menu again
 running "quitting from the menu"
-click 204 636 # Quit
+click 204 678 # Quit, lower now that the menu has a Continue button
 wait "$game"
 echo "The game was played and closed normally."

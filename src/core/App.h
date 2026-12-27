@@ -34,7 +34,8 @@ typedef enum
 	WIDGET_CELL, // the cells are WIDGET_CELL + 0 .. CELL_COUNT - 1
 	WIDGET_BACK = WIDGET_CELL + CELL_COUNT,
 	WIDGET_AGAIN,
-	WIDGET_PLAY, // the menu, from top to bottom
+	WIDGET_CONTINUE, // the menu, from top to bottom; this one shows only once a match has started
+	WIDGET_PLAY,
 	WIDGET_FIRST_MOVE,
 	WIDGET_ANIMATIONS,
 	WIDGET_QUIT,
@@ -47,6 +48,7 @@ typedef struct
 	bool quit;
 	FirstMove first_move;
 	bool animations;
+	bool match; // one has started, so the menu can go back to it
 	Game game;
 	Game faded; // the round before, while its marks fade out
 	Player starter;
@@ -62,5 +64,6 @@ typedef struct
 
 void AppInit(App* app, Uint64 now);
 void AppActivate(App* app, Widget widget);
+Widget AppMenuTop(const App* app);
 bool AppTick(App* app, Uint64 now); // true while an animation is running
 float AppProgress(const App* app, Uint64 since, int duration);

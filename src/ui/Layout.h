@@ -20,5 +20,5 @@ typedef struct
 	SDL_FRect widget[WIDGET_COUNT];
 } Layout;
 
-void LayoutCompute(Layout* layout, int width, int height);
-Widget LayoutHit(const Layout* layout, Screen screen, float x, float y);
+void LayoutCompute(Layout* layout, const App* app, int width, int height);
+Widget LayoutHit(const Layout* layout, const App* app, float x, float y);

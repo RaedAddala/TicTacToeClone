@@ -8,7 +8,7 @@ static bool IsCell(Widget widget)
 // The mouse is at (x, y), or outside the window at (-1, -1).
 static bool Point(App* app, const Layout* layout, float x, float y)
 {
-	const Widget focus = LayoutHit(layout, app->screen, x, y);
+	const Widget focus = LayoutHit(layout, app, x, y);
 	const bool same = focus == app->focus && !app->keyboard;
 	app->mouse = (SDL_FPoint){x, y};
 	app->focus = focus;
@@ -33,7 +33,8 @@ static bool Move(App* app, const Layout* layout, int dx, int dy)
 	{
 		const bool option = app->focus == WIDGET_FIRST_MOVE || app->focus == WIDGET_ANIMATIONS;
 		if (dx) return chosen && option && Activate(app, layout, app->focus);
-		app->focus = chosen ? (Widget)SDL_clamp((int)app->focus + dy, WIDGET_PLAY, WIDGET_QUIT) : WIDGET_PLAY;
+		app->focus =
+			chosen ? (Widget)SDL_clamp((int)app->focus + dy, (int)AppMenuTop(app), WIDGET_QUIT) : AppMenuTop(app);
 	}
 	else if (!IsCell(app->focus))
 		app->focus = (Widget)(WIDGET_CELL + CELL_COUNT / 2);
@@ -53,13 +54,15 @@ static bool HandleKey(App* app, const Layout* layout, const SDL_KeyboardEvent* k
 	case SDLK_LEFT: return Move(app, layout, -1, 0);
 	case SDLK_RIGHT: return Move(app, layout, 1, 0);
 	case SDLK_ESCAPE: return !key->repeat && Activate(app, layout, game ? WIDGET_BACK : WIDGET_QUIT);
-	case SDLK_R: return game && !key->repeat && Activate(app, layout, WIDGET_AGAIN);
+	case SDLK_R:
+		if (!game || key->repeat) return false;
+		return Activate(app, layout, app->game.state == STATE_PLAYING ? WIDGET_AGAIN : WIDGET_NONE);
 	case SDLK_RETURN:
 	case SDLK_KP_ENTER:
 	case SDLK_SPACE:
 		if (key->repeat) return false;
 		if (game) return Activate(app, layout, IsCell(app->focus) ? app->focus : WIDGET_NONE);
-		return Activate(app, layout, app->keyboard && app->focus != WIDGET_NONE ? app->focus : WIDGET_PLAY);
+		return Activate(app, layout, app->keyboard && app->focus != WIDGET_NONE ? app->focus : AppMenuTop(app));
 	default: return false;
 	}
 }
@@ -75,15 +78,14 @@ bool InputHandle(App* app, const Layout* layout, const SDL_Event* event)
 	case SDL_EVENT_WINDOW_MOUSE_LEAVE: return Point(app, layout, -1, -1);
 	case SDL_EVENT_MOUSE_BUTTON_DOWN:
 		if (event->button.button != SDL_BUTTON_LEFT) return false;
-		app->pressed = LayoutHit(layout, app->screen, event->button.x, event->button.y);
+		app->pressed = LayoutHit(layout, app, event->button.x, event->button.y);
 		return true;
 	case SDL_EVENT_MOUSE_BUTTON_UP:
 	{
 		const Widget target = app->pressed;
 		if (event->button.button != SDL_BUTTON_LEFT) return false;
 		app->pressed = WIDGET_NONE;
-		if (target == WIDGET_NONE || target != LayoutHit(layout, app->screen, event->button.x, event->button.y))
-			return true;
+		if (target == WIDGET_NONE || target != LayoutHit(layout, app, event->button.x, event->button.y)) return true;
 		return Activate(app, layout, target);
 	}
 	default: return false;

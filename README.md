@@ -37,6 +37,7 @@ on or off.
   goes up. A draw fades every mark and counts as a draw.
 - Click the board or **Play again**, or press Enter or Space, to start the next round. A click on the
   board and the keys are ignored for the first 0.4 seconds, so a double-click doesn't skip the result.
+- **Menu** keeps the match: **Continue** goes back to it, and **New match** starts over with the scores at zero.
 - You can resize the window. In a wide window the scores move beside the board.
 
 ![The menu, and a finished round in a wide window](docs/screenshot.png)
@@ -44,11 +45,9 @@ on or off.
 | Key | In the menu | In a game |
 | --- | --- | --- |
 | Arrow keys | Up and Down choose a row, Left and Right change its option | Move the cell cursor |
-| Enter or Space | Start, or change the chosen option | Play on the cursor's cell |
+| Enter or Space | Start or continue, or change the chosen option | Play on the cursor's cell |
 | R | | Restart the round |
 | Esc | Quit | Back to the menu |
-
-A match's scores are reset when you start a new one from the menu.
 
 ## Architecture
 

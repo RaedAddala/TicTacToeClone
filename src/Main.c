@@ -18,25 +18,45 @@
 
 #define FRAME_MS 16 // paces the animations when the renderer does not wait for the display
 
+static App app;
+static Layout layout;
+
+static void Draw(void)
+{
+	int width = DESIGN_WIDTH, height = DESIGN_HEIGHT;
+	WindowSize(&width, &height);
+	LayoutCompute(&layout, &app, width, height);
+	Render(&app, &layout);
+}
+
+// Windows and macOS hold up the loop while the window is being resized, so those frames are drawn from here.
+static bool SDLCALL DrawResizing(void* data, SDL_Event* event)
+{
+	(void)data;
+	if (event->type == SDL_EVENT_WINDOW_EXPOSED && event->window.data1)
+	{
+		AppTick(&app, SDL_GetTicks());
+		Draw();
+	}
+	return true;
+}
+
 // Sleeps until the next event, except while an animation runs: then it draws a frame at a time.
 static bool Run(void)
 {
-	App app;
-	Layout layout;
 	bool dirty = true, animating = false;
 	if (!WindowOpen("TicTacToe", DESIGN_WIDTH, DESIGN_HEIGHT) || !TextInit()) return false;
 	AppInit(&app, SDL_GetTicks());
+	if (!SDL_AddEventWatch(DrawResizing, NULL)) return false;
 	while (!app.quit)
 	{
 		SDL_Event event;
 		const bool settling = animating; // the frame after the last one shows everything at rest
-		int timeout = -1, width = DESIGN_WIDTH, height = DESIGN_HEIGHT;
+		int timeout = -1;
 		animating = AppTick(&app, SDL_GetTicks());
 		if (dirty || animating || settling)
 		{
-			WindowSize(&width, &height);
-			LayoutCompute(&layout, width, height);
-			Render(&app, &layout);
+			Draw();
 			dirty = false;
 		}
 		if (animating)
@@ -52,6 +72,7 @@ static bool Run(void)
 		app.now = SDL_GetTicks();
 		do
 		{
+			WindowToPixels(&event);
 			if (event.type == SDL_EVENT_RENDER_DEVICE_RESET) TextFlush();
 			if ((event.type >= SDL_EVENT_WINDOW_FIRST && event.type <= SDL_EVENT_WINDOW_LAST) ||
 			    event.type == SDL_EVENT_RENDER_TARGETS_RESET || event.type == SDL_EVENT_RENDER_DEVICE_RESET ||
@@ -73,6 +94,7 @@ int main(int argc, char** argv)
 		SDL_Log("%s", message);
 		SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "TicTacToe", message, NULL);
 	}
+	SDL_RemoveEventWatch(DrawResizing, NULL);
 	TextQuit();
 	WindowClose();
 	return ok ? EXIT_SUCCESS : EXIT_FAILURE;

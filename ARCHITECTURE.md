@@ -46,7 +46,7 @@ Uses `Game`.
 `App` is the whole state of the program besides the window:
 
 - the screen that is showing (menu or game) and the two options of the menu;
-- the match: the current `Game`, the scores and who started the round;
+- the match: whether one has started, the current `Game`, the scores and who started the round;
 - `focus`, the widget under the mouse or chosen with the arrow keys, and `pressed`, the widget
   the mouse button went down on;
 - the times at which each animation started.
@@ -69,8 +69,10 @@ Everything that touches the screen goes through this folder. It knows nothing ab
 Depends on nothing in the project.
 
 `WindowOpen` starts SDL and creates the window and its renderer; `WindowClose` undoes it.
-`WindowSize` gives the size to draw at, `WindowPresent` shows the finished frame, and
-`WindowRenderer` hands the renderer to the two files below.
+The window opens larger on a display whose scale is above 100%. `WindowSize` gives the size to draw
+at, in pixels. Some systems report the mouse in larger units than pixels, so `WindowToPixels`
+converts it. `WindowPresent` shows the finished frame, and `WindowRenderer` hands the renderer to
+the two files below.
 
 ### `Draw.h`, `Draw.c`: shapes
 
@@ -96,7 +98,7 @@ of bytes named `FONT_DATA`, so the game needs no file next to the executable.
 
 ### `Layout.h`, `Layout.c`: where everything is
 
-Uses `App` for the names of the widgets.
+Uses `App` for the names of the widgets, and to know which menu buttons are showing.
 
 `LayoutCompute` turns the size of the window into one `Layout`: the rectangle of every widget,
 card and label, in window pixels. There are two arrangements, tall (scores above the board) and
@@ -138,7 +140,8 @@ pressed or chosen with the keyboard.
 
 Uses `Paint` and everything `Paint` uses.
 
-`MenuScreenDraw` draws the logo, the title, the start button, the two option rows and Quit.
+`MenuScreenDraw` draws the logo, the title, the start button (or Continue and New match), the two
+option rows and Quit.
 
 ### `GameScreen.h`, `GameScreen.c`: the game
 
@@ -168,6 +171,9 @@ the loop:
 4. Each waiting event goes to `InputHandle`.
 
 So while nothing moves, nothing is drawn and the program sleeps.
+
+Windows and macOS hold up step 3 for as long as the user drags the edge of the window.
+`DrawResizing`, which SDL calls directly, draws the frames in the meantime.
 
 ## Build files
 

@@ -7,17 +7,22 @@ static SDL_Renderer* renderer;
 
 bool WindowOpen(const char* title, int width, int height)
 {
-	SDL_Rect display;
-	int w = width, h = height;
+	SDL_Rect usable;
+	SDL_DisplayID display;
+	float scale;
 	if (!SDL_Init(SDL_INIT_VIDEO)) return false;
-	if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &display) && display.h - WINDOW_CHROME < h)
+	display = SDL_GetPrimaryDisplay();
+	scale = SDL_GetDisplayContentScale(display); // 0 when unknown
+	if (scale <= 0) scale = 1;
+	if (SDL_GetDisplayUsableBounds(display, &usable) && usable.h > WINDOW_CHROME && usable.w > 0)
 	{
-		h = display.h - WINDOW_CHROME;
-		w = h * width / height;
+		scale = SDL_min(scale, (float)(usable.h - WINDOW_CHROME) / (float)height);
+		scale = SDL_min(scale, (float)usable.w / (float)width);
 	}
-	window = SDL_CreateWindow(title, w, h, SDL_WINDOW_RESIZABLE);
+	window = SDL_CreateWindow(title, (int)((float)width * scale), (int)((float)height * scale),
+	                          SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY);
 	if (!window) return false;
-	SDL_SetWindowMinimumSize(window, width * 2 / 3, height * 2 / 3);
+	SDL_SetWindowMinimumSize(window, (int)((float)width * scale * 2 / 3), (int)((float)height * scale * 2 / 3));
 	renderer = SDL_CreateRenderer(window, NULL);
 	if (renderer) SDL_SetRenderVSync(renderer, 1);
 	return renderer && SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
@@ -26,6 +31,11 @@ bool WindowOpen(const char* title, int width, int height)
 void WindowSize(int* width, int* height)
 {
 	SDL_GetCurrentRenderOutputSize(renderer, width, height);
+}
+
+void WindowToPixels(SDL_Event* event)
+{
+	SDL_ConvertEventToRenderCoordinates(renderer, event);
 }
 
 void WindowPresent(void)

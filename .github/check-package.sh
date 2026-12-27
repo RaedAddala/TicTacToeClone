@@ -13,7 +13,8 @@ if [ -f "$game.exe" ]; then
     system='(kernel32|user32|gdi32|winmm|imm32|ole32|oleaut32|version|advapi32|setupapi|shell32|msvcrt|ucrtbase|api-ms-win-crt-[a-z0-9-]+)\.dll'
 fi
 
-for file in "$game" "$root"/share/licenses/TicTacToe/{LICENSE,Oxanium-OFL.txt}; do
+for file in "$game" "$root"/share/doc/TicTacToe/README.md \
+    "$root"/share/licenses/TicTacToe/{LICENSE,Oxanium-OFL.txt,SDL3.txt,FreeType-FTL.txt}; do
     [ -s "$file" ] || { echo "Missing from the package: $file" >&2; exit 1; }
 done
 

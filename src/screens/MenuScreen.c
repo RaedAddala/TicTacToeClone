@@ -19,12 +19,26 @@ static void DrawOption(const App* app, const Layout* layout, Widget widget, cons
 	TextDraw(value, 14 * u, x + width / 2, y, 0.5f, AMBER);
 }
 
+// The large buttons at the top. The primary one is what Enter does.
+static void DrawStart(const App* app, const Layout* layout, Widget widget, const char* label, const char* detail)
+{
+	const float u = layout->unit;
+	const bool primary = widget == AppMenuTop(app);
+	const SDL_FRect rect = layout->widget[widget];
+	const SDL_Color fill = DrawMix(primary ? AMBER : SURFACE, primary ? WHITE : GRID, 0.35f * PaintLift(app, widget));
+	const float y = rect.y + rect.h / 2;
+	PaintPanel(rect, 10 * u, fill, PaintOutline(app, widget, primary ? fill : EDGE), 2 * u, primary ? 10 * u : 0);
+	TextDraw(label, 20 * u, rect.x + 22 * u, y - 11 * u, 0, primary ? GROUND : TEXT);
+	TextDraw(detail, 14 * u, rect.x + 22 * u, y + 12 * u, 0, primary ? AMBER_INK : MUTED);
+	if (primary)
+		PaintKeycap(layout, "Enter", rect.x + rect.w - 22 * u - PaintKeycapWidth(layout, "Enter"), y, fill, true);
+}
+
 void MenuScreenDraw(const App* app, const Layout* layout)
 {
 	const float u = layout->unit;
-	const SDL_FRect logo = layout->logo, play = layout->widget[WIDGET_PLAY], quit = layout->widget[WIDGET_QUIT];
-	const SDL_Color fill = DrawMix(AMBER, WHITE, 0.35f * PaintLift(app, WIDGET_PLAY));
-	const float y = play.y + play.h / 2, keycap = PaintKeycapWidth(layout, "Enter");
+	const SDL_FRect logo = layout->logo, quit = layout->widget[WIDGET_QUIT];
+	char score[40];
 
 	PaintMark(PLAYER_X, (SDL_FRect){logo.x, logo.y, logo.h, logo.h}, 0.11f, 1, GROUND, 1, true);
 	PaintMark(PLAYER_O, (SDL_FRect){logo.x + logo.w - logo.h, logo.y, logo.h, logo.h}, 0.11f, 1, GROUND, 1, true);
@@ -32,15 +46,20 @@ void MenuScreenDraw(const App* app, const Layout* layout)
 	TextDraw("TIC-TAC-TOE", 52 * u, layout->title.x + 3 * u, layout->title.y, 0.5f, MARK[PLAYER_O]);
 	TextDraw("TIC-TAC-TOE", 52 * u, layout->title.x, layout->title.y, 0.5f, WHITE);
 
-	PaintPanel(play, 10 * u, fill, PaintOutline(app, WIDGET_PLAY, fill), 2 * u, 10 * u);
-	TextDraw("TWO PLAYERS", 20 * u, play.x + 22 * u, y - 11 * u, 0, GROUND);
-	TextDraw("Share this mouse and keyboard", 14 * u, play.x + 22 * u, y + 12 * u, 0, AMBER_INK);
-	PaintKeycap(layout, "Enter", play.x + play.w - 22 * u - keycap, y, fill, true);
+	if (app->match)
+	{
+		SDL_snprintf(score, sizeof score, "X %d, O %d, draws %d", app->score[PLAYER_X], app->score[PLAYER_O],
+		             app->score[PLAYER_NONE]);
+		DrawStart(app, layout, WIDGET_CONTINUE, "CONTINUE", score);
+		DrawStart(app, layout, WIDGET_PLAY, "NEW MATCH", "The scores go back to zero");
+	}
+	else
+		DrawStart(app, layout, WIDGET_PLAY, "TWO PLAYERS", "Share this mouse and keyboard");
 
 	PaintPanel(layout->panel, 12 * u, SURFACE, EDGE, 2 * u, 0);
 	DrawOption(app, layout, WIDGET_FIRST_MOVE, "FIRST MOVE", FIRST_MOVES[app->first_move]);
 	DrawOption(app, layout, WIDGET_ANIMATIONS, "ANIMATIONS", app->animations ? "ON" : "OFF");
 
 	PaintButton(app, layout, WIDGET_QUIT, "QUIT", "Esc", false);
-	TextDraw("ARROWS MOVE, ENTER SELECTS", 13 * u, play.x + play.w, quit.y + quit.h / 2, 1, MUTED);
+	TextDraw("ARROWS MOVE, ENTER SELECTS", 13 * u, layout->panel.x + layout->panel.w, quit.y + quit.h / 2, 1, MUTED);
 }
