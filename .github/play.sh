@@ -12,11 +12,22 @@ click() {
 press() {
     for key in "$@"; do xdotool key "$key" sleep 0.15; done
 }
+cpu() {
+    awk '{print $14 + $15}' "/proc/$(pgrep -P "$game")/stat" # in hundredths of a second
+}
+asleep() {
+    local before used
+    before=$(cpu)
+    sleep 3
+    used=$(($(cpu) - before))
+    [ "$used" -le 15 ] || { echo "The game used $used/100 s of processor time in 3 s while idle: $1" >&2; exit 1; }
+}
 running() {
     kill -0 "$game" 2>/dev/null || { echo "The game stopped before: $1" >&2; wait "$game"; exit 1; }
 }
 
 sleep 1
+asleep "on the menu"
 click 360 505 # First move: from alternate to X
 click 360 557 # Animations: off, then on
 click 360 557
@@ -31,6 +42,7 @@ click 360 456
 press r Up Left Up space Right space Right space Down Left space Left space Down space Up Right Right space \
     Down space Left space
 sleep 0.6
+asleep "after a round"
 press Return
 
 xdotool windowsize "$window" 1280 720

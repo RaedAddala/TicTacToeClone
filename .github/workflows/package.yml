@@ -1,0 +1,135 @@
+name: Package
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*'] # a tag also publishes a release; the paths below do not matter for it
+    paths: &packaging [.github/**, packaging/**, assets/**, CMakeLists.txt, CMakePresets.json]
+  pull_request:
+    paths: *packaging
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_type != 'tag' }}
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: 4
+
+jobs:
+  check:
+    if: github.ref_type == 'tag' # otherwise ci.yml runs on its own
+    uses: ./.github/workflows/ci.yml
+
+  linux:
+    name: Linux ${{ matrix.name }}
+    needs: check
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: x64, arch: amd64, os: ubuntu-24.04, appimage: true }
+          - { name: arm64, arch: arm64, os: ubuntu-24.04-arm, appimage: true }
+          - { name: x86, arch: i386, os: ubuntu-24.04 }
+          - { name: armhf, arch: armhf, os: ubuntu-24.04 }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build, check and try the package
+        run: |
+          docker run --rm -e CMAKE_BUILD_PARALLEL_LEVEL -v "$PWD:/game" -w /game debian:12 \
+            .github/debian-package.sh ${{ matrix.arch }} linux-${{ matrix.name }}
+          mkdir packages
+          cp build-${{ matrix.arch }}/TicTacToe-*.tar.gz packages/
+      - uses: actions/upload-artifact@v7
+        with: { path: packages/*.tar.gz, archive: false, if-no-files-found: error }
+      - name: Make the AppImage and try it
+        if: matrix.appimage
+        run: |
+          .github/appimage.sh packages/*.tar.gz
+          SDL_VIDEO_DRIVER=dummy .github/start.sh packages/*.AppImage --appimage-extract-and-run
+      - uses: actions/upload-artifact@v7
+        if: matrix.appimage
+        with: { path: packages/*.AppImage, archive: false, if-no-files-found: error }
+
+  windows:
+    name: Windows ${{ matrix.name }}
+    needs: check
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: x64, platform: x64, os: windows-2025 }
+          - { name: x86, platform: Win32, os: windows-2025 }
+          - { name: arm64, platform: ARM64, os: windows-11-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the package
+        run: |
+          cmake --preset default -A ${{ matrix.platform }} -DPACKAGE_SYSTEM=windows-${{ matrix.name }}
+          cmake --build --preset default --target package
+      - name: Check the package
+        run: .github/check-package.sh build/TicTacToe-*.zip unpacked
+      - name: Open and close the packaged game
+        shell: pwsh
+        run: .github/open.ps1 (Resolve-Path unpacked/*/TicTacToe.exe)
+      - uses: actions/upload-artifact@v7
+        with: { path: build/TicTacToe-*.zip, archive: false, if-no-files-found: error }
+
+  macos:
+    name: macOS universal
+    needs: check
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build the package
+        run: |
+          cmake --preset default "-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64" -DPACKAGE_SYSTEM=macos-universal
+          cmake --build --preset default --target package
+      - name: Check the package
+        run: .github/check-package.sh build/TicTacToe-*.dmg unpacked
+      - name: Start the packaged game
+        run: .github/start.sh unpacked/TicTacToe.app/Contents/MacOS/TicTacToe
+      - uses: actions/upload-artifact@v7
+        with: { path: build/TicTacToe-*.dmg, archive: false, if-no-files-found: error }
+
+  release:
+    name: Publish the release
+    if: github.ref_type == 'tag'
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: packages, merge-multiple: true, skip-decompress: true }
+      - name: Check the version and add the checksums
+        working-directory: packages
+        run: |
+          ls "TicTacToe-${GITHUB_REF_NAME#v}-windows-x64.zip" # missing when the tag and CMakeLists.txt disagree
+          sha256sum TicTacToe-* | tee SHA256SUMS
+      - uses: actions/attest@v4
+        with: { subject-path: packages/TicTacToe-* }
+      - name: Publish
+        run: gh release create "$GITHUB_REF_NAME" packages/* --title "TicTacToe ${GITHUB_REF_NAME#v}" --generate-notes --verify-tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

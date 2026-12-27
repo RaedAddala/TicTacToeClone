@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=TicTacToe
+Comment=Neon Tic-Tac-Toe for two players
+Exec=TicTacToe
+Icon=@APP_ID@
+Categories=Game;BoardGame;
+StartupWMClass=@APP_ID@

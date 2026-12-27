@@ -86,6 +86,7 @@ static bool Run(void)
 int main(int argc, char** argv)
 {
 	(void)argc, (void)argv; // SDL needs this exact signature for main
+	SDL_SetAppMetadata("TicTacToe", APP_VERSION, APP_ID);
 	const bool ok = Run();
 	if (!ok)
 	{

@@ -1,0 +1,7 @@
+Checks: >
+  -*, clang-analyzer-*, bugprone-*, performance-*,
+  -bugprone-easily-swappable-parameters, -bugprone-implicit-widening-of-multiplication-result,
+  -bugprone-integer-division, -bugprone-narrowing-conversions,
+  -clang-analyzer-optin.core.EnumCastOutOfRange, -clang-analyzer-security.FloatLoopCounter
+WarningsAsErrors: '*'
+HeaderFilterRegex: '/src/(core|draw|ui|screens)/'

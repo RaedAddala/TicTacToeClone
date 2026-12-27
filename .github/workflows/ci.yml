@@ -2,13 +2,15 @@ name: CI
 
 on:
   push:
+    branches: ['**']
   pull_request:
+  workflow_call: # package.yml starts with these checks before a release
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:
@@ -17,64 +19,78 @@ defaults:
 
 env:
   CMAKE_BUILD_PARALLEL_LEVEL: 4
+  LINUX_PACKAGES: libx11-dev libxext-dev libxcursor-dev libxi-dev libxrandr-dev libxfixes-dev libxss-dev libgl1-mesa-dev
 
 jobs:
-  build:
-    name: ${{ matrix.name }}
+  analyze:
+    name: Check / Static analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Configure # nothing is linked here, so SDL does not need the window system
+        run: cmake --preset default -DSDL_UNIX_CONSOLE_BUILD=ON
+      - name: Analyze
+        run: .github/analyze.sh build
+
+  play:
+    name: Check / Play with sanitizers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $LINUX_PACKAGES xvfb xauth xdotool
+      - name: Build
+        run: |
+          CC=clang cmake --preset sanitize
+          cmake --build --preset sanitize
+      - name: Play
+        run: xvfb-run -a -s "-screen 0 1600x1200x24" .github/play.sh build-sanitize/TicTacToe
+
+  compile:
+    name: Compile / ${{ matrix.name }}
+    needs: [analyze, play]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 45
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { name: Linux GCC, os: ubuntu-24.04, preset: default, build: build, cc: gcc, package: linux-gcc }
-          - { name: Linux Clang with sanitizers, os: ubuntu-24.04, preset: sanitize, build: build-sanitize, cc: clang }
-          - { name: Windows MSVC, os: windows-2025, preset: default, build: build, package: windows-msvc }
-          - { name: Windows MinGW, os: windows-2025, preset: mingw, build: build-mingw, package: windows-mingw }
+          - { name: Linux x64 GCC, os: ubuntu-24.04, cc: gcc }
+          - { name: Linux x64 Clang, os: ubuntu-24.04, cc: clang }
+          - { name: Linux arm64 GCC, os: ubuntu-24.04-arm, cc: gcc }
+          - { name: Linux x86 GCC, os: ubuntu-24.04, debian: i386 }
+          - { name: Linux armhf GCC, os: ubuntu-24.04, debian: armhf }
+          - { name: Windows x64 MSVC, os: windows-2025, options: -A x64 }
+          - { name: Windows x64 clang-cl, os: windows-2025, options: -A x64 -T ClangCL }
+          - { name: Windows x64 MinGW, os: windows-2025, preset: mingw }
+          - { name: Windows x86 MSVC, os: windows-2025, options: -A Win32 }
+          - { name: Windows arm64 MSVC, os: windows-2025, options: -A ARM64 }
+          - { name: macOS universal Clang, os: macos-26, options: -DCMAKE_OSX_ARCHITECTURES=arm64;x86_64 }
     steps:
       - uses: actions/checkout@v7
 
       - name: Install the build prerequisites
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && !matrix.debian
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libx11-dev libxext-dev libxcursor-dev libxi-dev \
-            libxrandr-dev libxfixes-dev libxss-dev libgl1-mesa-dev xvfb xauth xdotool
+          sudo apt-get install -y --no-install-recommends $LINUX_PACKAGES
 
-      - name: Configure
+      - name: Compile
+        if: ${{ !matrix.debian }}
+        env:
+          PRESET: ${{ matrix.preset || 'default' }}
+          OPTIONS: ${{ matrix.options }}
         run: |
           if [ -n "${{ matrix.cc }}" ]; then export CC=${{ matrix.cc }}; fi
-          cmake --preset ${{ matrix.preset }} -DWARNINGS_AS_ERRORS=ON \
-            -DCPACK_PACKAGE_FILE_NAME=TicTacToe-${{ matrix.package }}
+          cmake --preset "$PRESET" -DWARNINGS_AS_ERRORS=ON $OPTIONS
+          cmake --build --preset "$PRESET"
 
-      - name: Build
-        run: cmake --build --preset ${{ matrix.preset }}
-
-      - name: Play the sanitized build
-        if: ${{ !matrix.package }}
-        run: xvfb-run -a -s "-screen 0 1600x1200x24" .github/play.sh ${{ matrix.build }}/TicTacToe
-
-      - name: Package
-        if: matrix.package
-        run: cmake --build --preset ${{ matrix.preset }} --target package
-
-      - name: Check the package
-        if: matrix.package
-        run: .github/check-package.sh ${{ matrix.build }}/TicTacToe-${{ matrix.package }}.zip unpacked
-
-      - name: Play the packaged game
-        if: matrix.package && runner.os == 'Linux'
-        run: xvfb-run -a -s "-screen 0 1600x1200x24" .github/play.sh unpacked/*/bin/TicTacToe
-
-      - name: Open and close the packaged game
-        if: matrix.package && runner.os == 'Windows'
-        shell: pwsh
-        run: .github/open.ps1 (Resolve-Path unpacked/*/bin/TicTacToe.exe)
-
-      - name: Upload the package
-        if: matrix.package
-        uses: actions/upload-artifact@v7
-        with:
-          path: ${{ matrix.build }}/TicTacToe-${{ matrix.package }}.zip
-          archive: false
-          if-no-files-found: error
+      - name: Compile in Debian 12
+        if: matrix.debian
+        run: |
+          docker run --rm -e CMAKE_BUILD_PARALLEL_LEVEL -v "$PWD:/game" -w /game debian:12 \
+            .github/debian-build.sh ${{ matrix.debian }} -DWARNINGS_AS_ERRORS=ON

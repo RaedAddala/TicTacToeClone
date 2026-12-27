@@ -1,27 +1,52 @@
 # TicTacToe
 
 [![CI](https://github.com/RaedAddala/TicTacToeClone/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/RaedAddala/TicTacToeClone/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/RaedAddala/TicTacToeClone)](https://github.com/RaedAddala/TicTacToeClone/releases/latest)
+[![License](https://img.shields.io/github/license/RaedAddala/TicTacToeClone)](LICENSE)
+![C11](https://img.shields.io/badge/C-11-blue)
+![SDL3](https://img.shields.io/badge/SDL-3-blue)
+![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
 
 A two-player Tic-Tac-Toe written in C. It was [my first programming project](#history).
 
 ![A round played with the mouse](docs/gameplay.gif)
 
 The window, the input and the drawing all go through [SDL3](https://www.libsdl.org/), which hides the
-differences between operating systems: the same source builds on Linux and on Windows.
+differences between operating systems: the same source builds on Windows, macOS and Linux.
 [SDL3_ttf](https://github.com/libsdl-org/SDL_ttf) draws the text with [FreeType](https://freetype.org/).
+
+## Download
+
+Get the file for your system from the
+[latest release](https://github.com/RaedAddala/TicTacToeClone/releases/latest). There is nothing to install.
+
+| System | File | To play |
+| --- | --- | --- |
+| Windows 10 or later | `windows-x64.zip`, `windows-arm64.zip` or `windows-x86.zip` | Extract it and open `TicTacToe.exe` |
+| macOS 11 or later | `macos-universal.dmg` | Open it and drag TicTacToe to Applications |
+| Linux | `linux-x64.AppImage` or `linux-arm64.AppImage` | Allow it to run as a program, then open it |
+| Linux | `linux-x64.tar.gz`, `linux-arm64.tar.gz`, `linux-x86.tar.gz` or `linux-armhf.tar.gz` | Extract it and run `bin/TicTacToe` |
+
+The programs are not signed with a paid certificate, so the first start may show a warning:
+
+- **Windows**: choose **More info**, then **Run anyway**.
+- **macOS**: close the warning, then choose **Open Anyway** in System Settings, under **Privacy & Security**.
+
+To check that GitHub built a file from this source, run
+`gh attestation verify <file> --repo RaedAddala/TicTacToeClone`. `SHA256SUMS` lists the checksums.
 
 ## Supported platforms
 
-Every push is built and started on each of these by [GitHub Actions](.github/workflows/ci.yml).
+Every push is analyzed, played by a script on Linux, and then compiled for each of these by
+[GitHub Actions](.github/workflows/ci.yml).
 
-| System | Compilers |
-| --- | --- |
-| Linux (Ubuntu 24.04, x64) | GCC, Clang |
-| Windows (Server 2025, x64) | Visual C++, MinGW-w64 |
+| System | x64 | x86 | ARM64 | 32-bit ARM |
+| --- | --- | --- | --- | --- |
+| Linux | GCC, Clang | GCC | GCC | GCC |
+| Windows | Visual C++, clang-cl, MinGW-w64 | Visual C++ | Visual C++ | |
+| macOS | Apple Clang | | Apple Clang | |
 
-To download a build, open the latest run on the
-[Actions page](https://github.com/RaedAddala/TicTacToeClone/actions) and choose a ZIP under *Artifacts*.
-GitHub asks you to sign in for this.
+The Linux packages need glibc 2.34 or newer, for example Ubuntu 22.04 or Debian 12.
 
 ## How to play
 
@@ -75,8 +100,11 @@ On Debian or Ubuntu, run
 
 ```sh
 sudo apt install build-essential cmake git libx11-dev libxext-dev libxcursor-dev libxi-dev \
-    libxrandr-dev libxfixes-dev libxss-dev libgl1-mesa-dev
+    libxrandr-dev libxfixes-dev libxss-dev libgl1-mesa-dev \
+    libegl1-mesa-dev libwayland-dev libxkbcommon-dev
 ```
+
+The last line is for Wayland. Without it the game still builds, for X11 only.
 
 For other distributions, see the
 [SDL Linux notes](https://github.com/libsdl-org/SDL/blob/release-3.4.22/docs/README-linux.md).
@@ -84,11 +112,13 @@ For other distributions, see the
 On **Windows with Visual C++**, use the x64 Native Tools Command Prompt for VS.
 You can also open the project folder directly in Visual Studio.
 
+On **macOS**, install the command line tools with `xcode-select --install`.
+
 On **Windows with MinGW**, make sure `gcc` and [`ninja`](https://ninja-build.org/) are on your `PATH`.
 
 ### Build and run
 
-For a Release build on Linux or Windows with Visual C++, run
+For a Release build on Linux, macOS or Windows with Visual C++, run
 
 ```sh
 cmake --preset default
@@ -104,7 +134,7 @@ cmake --build --preset mingw
 cmake --install build-mingw
 ```
 
-Run `./dist/bin/TicTacToe` on Linux or `dist\bin\TicTacToe.exe` on Windows.
+Run `./dist/bin/TicTacToe` on Linux, `dist\TicTacToe.exe` on Windows or `open dist/TicTacToe.app` on macOS.
 To install elsewhere, add `--prefix <folder>` to the install command.
 Set `CMAKE_BUILD_PARALLEL_LEVEL` to control how many jobs run at once.
 
@@ -113,8 +143,21 @@ With the Visual Studio generator, add `--config Debug` to both the build and ins
 
 ### Package
 
-Run `cmake --workflow --preset default` to configure, build and create `TicTacToe-1.0-<system>.zip` in the
-build directory, all at once. Use `--preset mingw` with MinGW.
+Run `cmake --workflow --preset default` to configure, build and create the package in the build directory,
+all at once: a ZIP on Windows, a DMG on macOS or a `.tar.gz` on Linux. Use `--preset mingw` with MinGW.
+
+With Docker, this makes the same Linux package as a release, and tries it:
+
+```sh
+docker run --rm -v "$PWD:/game" -w /game debian:12 .github/debian-package.sh amd64 linux-x64
+```
+
+To publish a release, set the version in `CMakeLists.txt`, commit it, and push a tag with the same number:
+
+```sh
+git tag v1.0
+git push origin v1.0
+```
 
 ### Check for errors
 
@@ -131,6 +174,9 @@ cmake --build --preset sanitize
 ```sh
 xvfb-run -a -s "-screen 0 1600x1200x24" .github/play.sh build-sanitize/TicTacToe
 ```
+
+With `clang-tidy` installed, `.github/analyze.sh build` looks for mistakes without running the game. It uses
+the headers and the settings of the default build, so configure that one first.
 
 Add `-DWARNINGS_AS_ERRORS=ON` to any configure command to stop the build on a compiler warning in the
 game's own code, as CI does.

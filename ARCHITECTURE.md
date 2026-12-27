@@ -177,22 +177,37 @@ Windows and macOS hold up step 3 for as long as the user drags the edge of the w
 
 ## Build files
 
-- `CMakeLists.txt` downloads SDL3 and SDL_ttf, generates `Font.c`, and builds every `.c` file under
+- `CMakeLists.txt` downloads SDL3 and SDL_ttf, generates `Font.c` and `Icon.c`, and builds every `.c` file under
   `src/` into one statically linked executable. A new source file is picked up without editing it.
   It also turns off the parts of SDL the game does not use, such as `SDL_AUDIO`: to use one, take
   it off that list.
+- `packaging/` holds `package.cmake`, which says where each system expects the files and which kind of
+  package it gets, and the descriptions that go with them: `windows.rc.in` (icon and version of the
+  `.exe`), `Info.plist.in` (the macOS app) and `linux.desktop.in` (the entry in the Linux menus).
+- `assets/icon.png`, `icon.ico` and `icon.icns` are the same icon for Linux, Windows and macOS.
 - `CMakePresets.json` holds the ready-made configurations: `default`, `mingw`, and `sanitize`, a
   Debug build that stops at the first memory error, or undefined behaviour in the game's own code.
   The workflow presets `default` and `mingw` configure, build and package in one command.
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` builds the game with four compilers on every push and pull request,
-with warnings as errors. It uses three scripts:
+`.github/workflows/ci.yml` runs on every push and pull request, in two stages:
 
-- `play.sh` plays the real game on Linux with a simulated mouse and keyboard: options, a win, a
-  draw, a resize and quitting. It clicks at fixed positions, so a change in `Layout.c` or in the
-  menu may need a change there.
-- `open.ps1` opens the game on Windows, checks that it stays open and closes it.
-- `check-package.sh` checks that a ZIP holds the game and the licences, and that the game needs no
-  library that is not part of the system.
+1. **Check.** `analyze.sh` runs clang-tidy, with the settings in `.clang-tidy`, and GCC's analyzer.
+   `play.sh` plays the real game, built with sanitizers, with a simulated mouse and keyboard:
+   options, a win, a draw, a resize and quitting. It also fails if the game uses the processor while
+   nothing moves. It clicks at fixed positions, so a change in `Layout.c` or in the menu may need a
+   change there.
+2. **Compile.** If both checks pass, the game is compiled for every system in the README, with
+   warnings as errors. `debian-build.sh` does the 32-bit Linux builds in a Debian 12 container.
+
+`.github/workflows/package.yml` makes the packages. It runs for a version tag, for a change to the
+packaging, or by hand:
+
+- `debian-package.sh` builds each Linux package in a Debian 12 container, so that it also runs on
+  older systems, then plays it. `appimage.sh` turns the 64-bit ones into AppImages.
+- On Windows and macOS, `open.ps1` and `start.sh` check that the packaged game opens.
+- `check-package.sh` checks that each package holds the game and the licences, and that the game
+  needs no library that is not part of the system.
+- For a tag, the checks of `ci.yml` run first, and at the end a release is published with every
+  package, their checksums, and a signed record that GitHub built them.

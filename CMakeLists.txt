@@ -1,6 +1,8 @@
 cmake_minimum_required(VERSION 3.28)
 
+set(CMAKE_OSX_DEPLOYMENT_TARGET 11.0 CACHE STRING "Oldest macOS that can run the game")
 project(TicTacToe VERSION 1.0 LANGUAGES C)
+set(APP_ID io.github.raedaddala.tictactoe)
 
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>") # no VCRUNTIME140.dll needed
 
@@ -29,18 +31,31 @@ FetchContent_Declare(SDL3_ttf # from git: its archives leave out FreeType
     SYSTEM EXCLUDE_FROM_ALL)
 FetchContent_MakeAvailable(SDL3 SDL3_ttf)
 
-# The font is compiled into the executable as a byte array.
-file(READ assets/Oxanium.ttf font HEX)
-string(REGEX REPLACE "(..)" "0x\\1,\n" font "${font}")
-file(CONFIGURE OUTPUT Font.c @ONLY
-    CONTENT "const unsigned char FONT_DATA[] = {\n${font}};\nconst unsigned int FONT_SIZE = sizeof FONT_DATA;\n")
-
 file(GLOB_RECURSE sources CONFIGURE_DEPENDS src/*.c)
-add_executable(TicTacToe WIN32 ${sources} ${CMAKE_CURRENT_BINARY_DIR}/Font.c)
+add_executable(TicTacToe WIN32 MACOSX_BUNDLE ${sources})
 target_include_directories(TicTacToe PRIVATE src)
+target_compile_definitions(TicTacToe PRIVATE APP_ID="${APP_ID}" APP_VERSION="${PROJECT_VERSION}")
 target_link_libraries(TicTacToe PRIVATE SDL3::SDL3-static SDL3_ttf::SDL3_ttf-static)
 set_target_properties(TicTacToe PROPERTIES C_STANDARD 11 C_STANDARD_REQUIRED ON C_EXTENSIONS OFF
     COMPILE_WARNING_AS_ERROR ${WARNINGS_AS_ERRORS})
+
+# Compiles a file into the executable as a byte array.
+function(embed source name file)
+    file(READ ${file} bytes HEX)
+    string(REGEX REPLACE "(..)" "0x\\1,\n" bytes "${bytes}")
+    file(CONFIGURE OUTPUT ${source} @ONLY CONTENT
+        "const unsigned char ${name}_DATA[] = {\n${bytes}};\nconst unsigned int ${name}_SIZE = sizeof ${name}_DATA;\n")
+    target_sources(TicTacToe PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/${source})
+endfunction()
+embed(Font.c FONT assets/Oxanium.ttf)
+if(LINUX)
+    embed(Icon.c ICON assets/icon.png)
+elseif(WIN32)
+    enable_language(RC)
+    configure_file(packaging/windows.rc.in windows.rc @ONLY)
+    target_sources(TicTacToe PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/windows.rc)
+endif()
+
 if(MSVC)
     target_compile_options(TicTacToe PRIVATE /W4)
 else()
@@ -52,12 +67,4 @@ if(SANITIZE_UNDEFINED)
     target_link_options(TicTacToe PRIVATE -fsanitize=undefined)
 endif()
 
-install(TARGETS TicTacToe)
-install(FILES LICENSE DESTINATION share/licenses/TicTacToe)
-install(FILES assets/OFL.txt DESTINATION share/licenses/TicTacToe RENAME Oxanium-OFL.txt)
-install(FILES ${sdl3_SOURCE_DIR}/LICENSE.txt DESTINATION share/licenses/TicTacToe RENAME SDL3.txt)
-install(FILES ${sdl3_ttf_SOURCE_DIR}/external/freetype/docs/FTL.TXT DESTINATION share/licenses/TicTacToe
-    RENAME FreeType-FTL.txt)
-install(FILES README.md DESTINATION share/doc/TicTacToe) # holds the credit FreeType asks for
-set(CPACK_GENERATOR ZIP)
-include(CPack)
+include(packaging/package.cmake)
