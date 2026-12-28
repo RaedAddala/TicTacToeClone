@@ -24,8 +24,8 @@ Options OptionsLoad(void)
 	char path[1024];
 	char* text = FindFile(path, sizeof path) ? SDL_LoadFile(path, NULL) : NULL;
 	if (!text) return options;
-	options.first_move = (FirstMove)Read(text, "first_move=", FIRST_COUNT, options.first_move);
-	options.length = (MatchLength)Read(text, "match_length=", LENGTH_COUNT, options.length);
+	options.first_move = (FirstMove)Read(text, "first_move=", FIRST_COUNT, (int)options.first_move);
+	options.length = (MatchLength)Read(text, "match_length=", LENGTH_COUNT, (int)options.length);
 	options.sound = Read(text, "sound=", 2, options.sound);
 	options.animations = Read(text, "animations=", 2, options.animations);
 	SDL_free(text);
